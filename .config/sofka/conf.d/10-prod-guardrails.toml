@@ -1,0 +1,15 @@
+# prod stays writable, but mutating actions need confirmation (replaces readonly = true).
+# Matching rules combine: any deny blocks, the strongest confirmation wins, the smallest max_bulk applies.
+
+# Destructive: type the context name to confirm, at most 5 targets at once.
+[[guardrails]]
+contexts = ["*prod*"]
+actions = ["delete", "force-delete", "drain", "rollback", "prune", "secret-edit", "apply", "pvc-explore"]
+confirmation = "type-context-name"
+max_bulk = 5
+
+# Disruptive but routine: plain y/N.
+[[guardrails]]
+contexts = ["*prod*"]
+actions = ["restart", "shell", "debug", "node-debug", "transfer", "pvc-upload", "plugin:*"]
+confirmation = "confirm"
