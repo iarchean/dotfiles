@@ -31,6 +31,8 @@ node_modules/
 !.claude/skills/
 !.claude/hooks/
 
+# Cursor — 扩展清单是安装状态，非配置意图
+.cursor/extensions/
 # Cursor — 项目运行时数据（8.6M/1261 文件，路径含内部项目名）
 .cursor/projects/
 .cursor/skills-cursor/
