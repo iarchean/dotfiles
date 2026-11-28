@@ -16,5 +16,7 @@ mode = "symlink"
 name = {{ $name | quote }}
 email = {{ $email | quote }}
 
+{{ if lookPath "delta" -}}
 [diff]
 pager = "delta"
+{{ end -}}
