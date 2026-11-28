@@ -63,6 +63,12 @@ end
 # bun
 set PATH ~/.bun/bin $PATH
 
+# 以前靠 fish_variables（universal）里的 fish_user_paths 保存，各机器互相污染；
+# 现在改为全局、按目录存在与否加入
+for p in ~/.strix/bin /opt/homebrew/opt/openjdk@17/bin /Applications/Ghostty.app/Contents/MacOS
+    test -d $p; and fish_add_path -g $p
+end
+
 # gocode
 set GCODE_HOME "$HOME/gcode"
 set PATH $PATH $GCODE_HOME/bin

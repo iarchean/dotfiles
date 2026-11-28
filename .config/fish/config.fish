@@ -47,7 +47,7 @@ set -x XDG_CONFIG_HOME "$HOME/.config"
 set -x XDG_CACHE_HOME "$HOME/.cache"
 
 # User bin
-fish_add_path $HOME/.local/bin
+fish_add_path -g $HOME/.local/bin
 
 # mise
 if command -q mise
@@ -63,7 +63,12 @@ end
 # google cloud sdk
 set -x CLOUDSDK_CONFIG "$HOME/.gcloud"
 set -x GOOGLE_APPLICATION_CREDENTIALS "$CLOUDSDK_CONFIG/application_default_credentials.json"
-fish_add_path /opt/homebrew/share/google-cloud-sdk/bin
+if test (uname) = Darwin
+    # 跳过 GCE metadata 探测：Mac 不是 GCE，该检测的 DNS 解析在网络切换时会挂死约 120s
+    # （gcloud 的 gce_metadata_check_timeout_sec 管不住 getaddrinfo，故只能整体禁用）
+    set -x CLOUDSDK_CORE_CHECK_GCE_METADATA false
+    test -d /opt/homebrew/share/google-cloud-sdk/bin; and fish_add_path -g /opt/homebrew/share/google-cloud-sdk/bin
+end
 
 # string match -q "$TERM_PROGRAM" "kiro" and . (kiro --locate-shell-integration-path fish)
 
