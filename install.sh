@@ -51,7 +51,8 @@ Linux)
 esac
 
 info "chezmoi init --apply ($REPO @ $BRANCH)"
-# 非交互时可预先给出提示项，例如 DOTFILES_PROMPT="name=Me,email=me@example.com"
+# 非交互时可预先回答提示（key 是提示文本），例如
+# DOTFILES_PROMPT="Git user.name=Me,Git user.email=me@example.com"
 chezmoi init --apply --source "$SRC" --branch "$BRANCH" ${DOTFILES_PROMPT:+--promptString "$DOTFILES_PROMPT"} "$REPO"
 
 FISH="$(command -v fish || true)"
