@@ -1,0 +1,7 @@
+# 以前是 git submodule
+[".config/ghostty/ghostty-shaders"]
+type = "archive"
+url = "https://github.com/hackr-sh/ghostty-shaders/archive/refs/heads/main.tar.gz"
+stripComponents = 1
+exact = true
+refreshPeriod = "168h"

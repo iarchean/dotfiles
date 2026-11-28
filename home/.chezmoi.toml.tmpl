@@ -1,0 +1,17 @@
+{{- /* 首次 `chezmoi init` 时询问一次，结果存进本机 ~/.config/chezmoi/chezmoi.toml，不进 repo */ -}}
+{{- $name := promptStringOnce . "name" "Git user.name" "Archean Zhang" -}}
+{{- $email := promptStringOnce . "email" "Git user.email" -}}
+
+# repo 放在 ~/dotfiles（而不是默认的 ~/.local/share/chezmoi），保持原来的习惯
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
+# 普通文件以 symlink 落地（和 stow 一样，改了就是改了 repo）；
+# 模板、modify_、executable_ 文件则复制。
+mode = "symlink"
+
+[data]
+name = {{ $name | quote }}
+email = {{ $email | quote }}
+
+[diff]
+pager = "delta"

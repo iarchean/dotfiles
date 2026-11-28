@@ -1,0 +1,13 @@
+#!/bin/bash
+# mise 配置变化时重跑。hash: {{ include "dot_config/mise/config.toml" | sha256sum }}
+set -uo pipefail
+if [ -n "${DOTFILES_SKIP_MISE:-}" ]; then echo ">>> 跳过 mise install (DOTFILES_SKIP_MISE)"; exit 0; fi
+export PATH="$HOME/.local/bin:$PATH"
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
+if ! command -v mise >/dev/null; then
+  echo ">>> 安装 mise"
+  curl -fsSL https://mise.run | sh
+fi
+echo ">>> mise install"
+mise install --yes || echo "WARN: mise install 有失败项，稍后手动 'mise install'" >&2
+bash {{ joinPath .chezmoi.workingTree "scripts/fix-mise-npm-postinstall.sh" | quote }} || true

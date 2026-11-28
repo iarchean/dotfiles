@@ -1,0 +1,3 @@
+#!/usr/bin/env python3
+{{- /* magpie 等工具会往 opencode.json 写 MCP 配置，这些留在本机；repo 只管 .chezmoitemplates/opencode.json */}}
+{{ template "json-merge.py" (includeTemplate "opencode.json" . | fromJson | toJson) }}

@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+{{- /*
+  ~/.claude/settings.json 会被 Claude Code 自己频繁改写（权限白名单、插件、rex 等工具注册的 hook），
+  所以不整文件覆盖，只把 .chezmoitemplates/claude/settings.json 合并进去。
+  要改共用配置：编辑那个文件，然后 chezmoi apply。
+*/}}
+{{- $managed := includeTemplate "claude/settings.json" . | fromJson }}
+{{- /* 只有装了 slack-status 脚本的机器（目前是 devtoy）才挂这组 hook */}}
+{{- if stat (joinPath .chezmoi.homeDir ".claude/scripts/slack-status.sh") }}
+{{-   template "deepmerge" (dict "dst" $managed "src" (includeTemplate "claude/slack-status-hooks.json" . | fromJson)) }}
+{{- end }}
+{{ template "json-merge.py" ($managed | toJson) }}

@@ -1,0 +1,7 @@
+{{- /* create_：只在 ~/.gitconfig 不存在时生成一次，之后归本机所有（gh auth、credential helper 等会往里写） */ -}}
+[user]
+	name = {{ .name }}
+	email = {{ .email }}
+	useConfigOnly = true
+[include]
+	path = ~/.gitconfig_global

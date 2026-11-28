@@ -1,149 +1,73 @@
-# My Dotfiles Configuration
+# dotfiles
 
-This repo restores my environment in a simple order:
+Managed with [chezmoi](https://chezmoi.io). Machines: macOS (M4, M2) and Linux (devtoy, Ubuntu).
 
-- macOS: install Homebrew -> `brew bundle` -> `stow` dotfiles -> `mise install` -> apply `.macos`
-- Other platforms: install base packages with the system package manager -> `stow` dotfiles -> install `mise` -> `mise install` -> apply any platform-specific settings manually
-
-## Prerequisites
-
-- A non-root user with `sudo` privileges
-- Internet connection
-- `git`
-
-## Restore Flow
-
-### macOS
-
-1. Install Homebrew:
+## New machine
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/main/install.sh)"
 ```
 
-2. Clone the repository:
+The script installs the prerequisites (CLT + Homebrew on macOS; git/curl on Linux), installs chezmoi,
+clones this repo to `~/dotfiles` and runs `chezmoi init --apply`, which:
+
+1. installs packages: `brew bundle` (macOS) / apt base packages + fish 4 (Linux)
+2. puts the dotfiles in place (plain files as symlinks into `~/dotfiles`, templates as copies)
+3. runs `mise install`
+
+You are asked once for your git name/email (stored locally in `~/.config/chezmoi/chezmoi.toml`).
+
+Optional afterwards: `chsh -s $(which fish)`, `bash ~/dotfiles/.macos`.
+
+## Existing stow-based machine
 
 ```bash
-git clone https://github.com/iarchean/dotfiles.git ~/dotfiles
-cd ~/dotfiles
+cd ~/dotfiles && git fetch && git checkout <branch>   # to get the script
+DRY_RUN=1 bash scripts/migrate-from-stow.sh            # preview
+bash scripts/migrate-from-stow.sh                      # materialize symlinks, back up old repo, chezmoi init
+chezmoi diff && chezmoi apply -v
 ```
 
-3. Restore apps and CLI tools:
+## Daily use
 
-```bash
-brew bundle --file=~/dotfiles/Brewfile
+| Task | Command |
+|---|---|
+| Edit a shared (symlinked) config | just edit it, then commit in `~/dotfiles` |
+| Edit a template | `chezmoi edit --apply <file>` |
+| Pull & apply on another machine | `chezmoi update` |
+| What differs locally | `chezmoi status` / `chezmoi diff` |
+| Start managing a new file | `chezmoi add <file>` |
+| New config dirs not yet managed | `chezmoi unmanaged ~/.config` |
+
+## Layout
+
+```
+.chezmoiroot              -> home/ is the chezmoi source root
+home/
+  .chezmoi.toml.tmpl      per-machine data (name/email), symlink mode
+  .chezmoiignore          macOS-only paths skipped on Linux
+  .chezmoiexternal.toml   ghostty-shaders (was a submodule)
+  .chezmoiscripts/        brew bundle / apt / mise install (re-run when their inputs change)
+  .chezmoitemplates/      shared JSON for merged files, deepmerge + json-merge.py helpers
+  dot_config/ dot_claude/ ...
+Brewfile                  macOS packages
+install.sh                bootstrap for a new machine
+scripts/                  migrate-from-stow.sh, mise npm postinstall fix, raycast extension
+.macos                    macOS defaults (run manually)
 ```
 
-4. Restore dotfiles:
+### Per-machine differences
 
-```bash
-cd ~/dotfiles
-stow --restow .
-```
+In order of preference:
 
-5. Restore development tools managed by `mise`:
+1. **Condition on what exists**, not on hostname: `test -d ~/.strix/bin; and fish_add_path -g ...`,
+   `{{ if stat "~/.claude/JIRA.md" }}`.
+2. **App-native includes / local files**: e.g. `~/.config/mise/config.local.toml` (see the `.example`).
+3. **Templates** (`*.tmpl`) using `.chezmoi.os` / data from `.chezmoi.toml.tmpl`.
 
-```bash
-mise install
-```
+### Files that apps rewrite
 
-6. Apply macOS preferences:
-
-```bash
-bash ~/dotfiles/.macos
-```
-
-### Linux and other platforms
-
-1. Install the base tools you need with your package manager. At minimum:
-
-```bash
-# Debian / Ubuntu
-sudo apt update && sudo apt install -y git stow
-
-# Fedora
-sudo dnf install -y git stow
-
-# Arch Linux
-sudo pacman -Sy --noconfirm git stow
-```
-
-2. Clone the repository:
-
-```bash
-git clone https://github.com/iarchean/dotfiles.git ~/dotfiles
-cd ~/dotfiles
-```
-
-3. Restore dotfiles:
-
-```bash
-cd ~/dotfiles
-stow --restow .
-```
-
-4. Install `mise`:
-
-```bash
-curl -fsSL https://mise.run | sh
-```
-
-5. Restore development tools:
-
-```bash
-mise install
-```
-
-6. Apply any platform-specific settings manually.
-
-## Bootstrap Script
-
-You can also use the bootstrap script:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/main/scripts/bootstrap.sh | sudo sh
-```
-
-Current script behavior:
-
-- `scripts/bootstrap.sh`: clones or updates `~/dotfiles`, then runs local `~/dotfiles/scripts/init.sh`
-- `scripts/init.sh`: applies the local restore flow from the checked out repo
-- macOS: installs Homebrew if needed, runs `brew bundle`, runs `stow`, runs `mise install`, then runs `.macos`
-- Linux: installs `git` and `stow` if needed, runs `stow`, installs `mise` if needed, then runs `mise install`
-
-## Update
-
-### macOS
-
-```bash
-cd ~/dotfiles
-git pull
-brew bundle --file=~/dotfiles/Brewfile
-stow --restow .
-mise install
-bash ~/dotfiles/.macos
-```
-
-### Linux and other platforms
-
-```bash
-cd ~/dotfiles
-git pull
-stow --restow .
-mise install
-```
-
-## Troubleshooting
-
-- `command not found: brew`: install Homebrew first on macOS
-- `command not found: stow`: install `stow` with your system package manager or Homebrew
-- `command not found: mise`: run `curl -fsSL https://mise.run | sh`, make sure `~/.local/bin` is in your `PATH`, then reopen the shell and run `mise install`
-- Stow conflict errors: move or remove the existing target file before running `stow`
-
-## Reference
-
-- https://github.com/omerxx/dotfiles
-
-[TODO] nvim and tmux pane switch plugin
-tmux shortcut to switch pane
-show vim status in tmux status bar
+`~/.claude/settings.json`, `~/.config/opencode/opencode.json` and `~/.docker/config.json` are `modify_` scripts:
+only the keys in `home/.chezmoitemplates/` are merged in (objects merged, arrays unioned), everything the
+app itself writes (permission allow-lists, plugins, MCP servers, auth) stays local. Note that removing an
+array item from the managed JSON does not remove it from machines that already have it.

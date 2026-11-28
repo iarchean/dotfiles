@@ -1,0 +1,21 @@
+{{- /*
+  把 .src 深度合并进 .dst（原地修改 .dst）：
+  - 对象：递归合并
+  - 数组：并集（.src 里缺的才追加，已有的不动、不去重、不删除）
+  - 其他：.src 覆盖 .dst
+*/ -}}
+{{- $dst := .dst -}}
+{{- range $k, $v := .src -}}
+  {{- $d := get $dst $k -}}
+  {{- if and (kindIs "map" $v) (kindIs "map" $d) -}}
+    {{- template "deepmerge" (dict "dst" $d "src" $v) -}}
+  {{- else if and (kindIs "slice" $v) (kindIs "slice" $d) -}}
+    {{- $l := $d -}}
+    {{- range $v -}}
+      {{- if not (has . $l) -}}{{- $l = append $l . -}}{{- end -}}
+    {{- end -}}
+    {{- $_ := set $dst $k $l -}}
+  {{- else -}}
+    {{- $_ := set $dst $k $v -}}
+  {{- end -}}
+{{- end -}}

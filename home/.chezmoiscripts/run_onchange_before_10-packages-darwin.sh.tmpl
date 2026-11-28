@@ -1,0 +1,10 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Brewfile 变化时重跑。hash: {{ include (joinPath .chezmoi.workingTree "Brewfile") | sha256sum }}
+set -uo pipefail
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
+command -v brew >/dev/null || { echo "Homebrew 未安装，先运行 install.sh" >&2; exit 1; }
+echo ">>> brew bundle"
+# 个别 cask 失败（下架、需要密码等）不要中断整个 apply
+brew bundle --file={{ joinPath .chezmoi.workingTree "Brewfile" | quote }} || echo "WARN: brew bundle 有失败项，稍后手动检查 'brew bundle check'" >&2
+{{ end -}}
