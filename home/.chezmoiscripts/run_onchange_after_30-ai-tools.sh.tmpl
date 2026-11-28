@@ -4,6 +4,8 @@
 set -uo pipefail
 if [ -n "${DOTFILES_SKIP_AI_TOOLS:-}" ]; then echo ">>> 跳过 AI 工具 (DOTFILES_SKIP_AI_TOOLS)"; exit 0; fi
 export PATH="$HOME/.local/bin:$PATH"
+# pi 的安装器需要 Node ≥ 22.19；用 20-mise 刚装好的 node（mise shims）
+[ -d "$HOME/.local/share/mise/shims" ] && export PATH="$HOME/.local/share/mise/shims:$PATH"
 
 ensure() {
   local cmd=$1 url=$2
