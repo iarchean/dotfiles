@@ -51,7 +51,8 @@ Linux)
 esac
 
 info "chezmoi init --apply ($REPO @ $BRANCH)"
-chezmoi init --apply --source "$SRC" --branch "$BRANCH" "$REPO"
+# 非交互时可预先给出提示项，例如 DOTFILES_PROMPT="name=Me,email=me@example.com"
+chezmoi init --apply --source "$SRC" --branch "$BRANCH" ${DOTFILES_PROMPT:+--promptString "$DOTFILES_PROMPT"} "$REPO"
 
 FISH="$(command -v fish || true)"
 cat <<EOF
