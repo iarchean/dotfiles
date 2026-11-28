@@ -1,6 +1,9 @@
 {{- /* 首次 `chezmoi init` 时询问一次，结果存进本机 ~/.config/chezmoi/chezmoi.toml，不进 repo */ -}}
-{{- $name := promptStringOnce . "name" "Git user.name" "Archean Zhang" -}}
-{{- $email := promptStringOnce . "email" "Git user.email" -}}
+{{- /* 默认值取本机已有的 git 配置（迁移旧机器时直接回车即可） */ -}}
+{{- $defName := output "sh" "-c" "git config --global user.name 2>/dev/null || echo 'Archean Zhang'" | trim -}}
+{{- $defEmail := output "sh" "-c" "git config --global user.email 2>/dev/null || true" | trim -}}
+{{- $name := promptStringOnce . "name" "Git user.name" $defName -}}
+{{- $email := promptStringOnce . "email" "Git user.email" $defEmail -}}
 
 # repo 放在 ~/dotfiles（而不是默认的 ~/.local/share/chezmoi），保持原来的习惯
 sourceDir = {{ .chezmoi.workingTree | quote }}

@@ -49,7 +49,7 @@ mv "$OLD" "$BACKUP"
 
 # 3. 初始化 chezmoi，但先不 apply
 echo ">>> chezmoi init ($BRANCH)"
-chezmoi init --source "$OLD" --branch "$BRANCH" "$REPO"
+chezmoi init --source "$OLD" --branch "$BRANCH" ${DOTFILES_PROMPT:+--promptString "$DOTFILES_PROMPT"} "$REPO"
 
 cat <<EOF
 
