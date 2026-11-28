@@ -24,7 +24,7 @@ while IFS= read -r script; do
   echo "→ $rel  ($script_name)"
   ( cd "$pkg_dir" && node "$script_name" ) || echo "  WARN: $script_name failed"
   ran=$((ran + 1))
-done < <(find "$MISE_INSTALLS" -path '*/npm-*/lib/node_modules/*' \
+done < <(find "$MISE_INSTALLS" \( -path '*/npm-*/lib/node_modules/*' -o -path '*/npm-*/node_modules/*' \) \
            \( -name 'install.cjs' -o -name 'postinstall.mjs' -o -name 'postinstall.js' \) \
            -type f 2>/dev/null)
 
