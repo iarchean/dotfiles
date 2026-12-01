@@ -112,7 +112,15 @@ function k9sc
 end
 
 function sc
-    set -l choice (kubectl config get-contexts -o name | fzf --height 50% --reverse --prompt "Select k8s context: ")
+    # `sc <context> [sofka args]` skips the picker when the first arg is an exact context name
+    set -l contexts (kubectl config get-contexts -o name)
+    set -l choice
+    if set -q argv[1]; and contains -- $argv[1] $contexts
+        set choice $argv[1]
+        set -e argv[1]
+    else
+        set choice (printf '%s\n' $contexts | fzf --height 50% --reverse --prompt "Select k8s context: ")
+    end
     if test -z "$choice"
         echo "No context selected."
         return 1
@@ -132,3 +140,4 @@ function sc
 
     sofka --context $choice $argv
 end
+complete -c sc -f -n __fish_is_first_arg -a '(kubectl config get-contexts -o name)'
