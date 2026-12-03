@@ -46,3 +46,7 @@ alias console='screen /dev/tty.usbserial-AD0JJ0DU'
 
 # replase rm with trash
 alias rm='trash'
+
+# Claude Code
+alias c='claude'
+alias cr='claude --resume'
