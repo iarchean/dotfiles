@@ -61,8 +61,7 @@ if command -q starship
 end
 
 # google cloud sdk
-set -x CLOUDSDK_CONFIG "$HOME/.gcloud"
-set -x GOOGLE_APPLICATION_CREDENTIALS "$CLOUDSDK_CONFIG/application_default_credentials.json"
+# 用默认的 ~/.config/gcloud（凭据也在那里，不进 repo）
 if test (uname) = Darwin
     # 跳过 GCE metadata 探测：Mac 不是 GCE，该检测的 DNS 解析在网络切换时会挂死约 120s
     # （gcloud 的 gce_metadata_check_timeout_sec 管不住 getaddrinfo，故只能整体禁用）

@@ -42,8 +42,10 @@ Then optionally: `mackup restore`, `chsh -s $(which fish)`, `bash ~/dotfiles/.ma
 | Secrets | iCloud Drive `dotfiles-sensitive/`, symlinked by `install.sh` | — |
 | Files apps rewrite themselves (`~/.claude/settings.json`, `opencode.json`, `~/.docker/config.json`, `~/.claude/CLAUDE.md`) | not managed, each machine keeps its own | — |
 
-Git: shared settings in `home/.config/git/{config,ignore}` (read by git automatically); name/email live in
-`~/.gitconfig`.
+Everything lives under `~/.config` except two one-line pointers: `~/.zshenv` (sets `ZDOTDIR=~/.config/zsh`)
+and `~/.bashrc` (sources `~/.config/bash/.bashrc`; bash can't be relocated). Git's shared settings are in
+`~/.config/git/{config,ignore}` (read automatically); name/email live in `~/.gitconfig`. gcloud uses its default
+`~/.config/gcloud`.
 
 Self-updating apps (Sparkle etc.) are fine as casks: Homebrew only does the first install, and `brew upgrade`
 skips casks marked `auto_updates` (unless `--greedy`).

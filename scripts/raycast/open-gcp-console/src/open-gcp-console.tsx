@@ -182,7 +182,6 @@ async function fetchGCPProjects(): Promise<GCPProject[]> {
         env: {
           HOME: home,
           PATH: `/opt/homebrew/bin:/opt/homebrew/sbin:/opt/homebrew/share/google-cloud-sdk/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
-          CLOUDSDK_CONFIG: `${home}/.gcloud`,
           CLOUDSDK_PYTHON: "/usr/bin/python3",
         },
       }

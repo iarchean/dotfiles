@@ -43,6 +43,16 @@ for f in .gitconfig_global .gitignore_global .macos; do
   [ -f "$HOME/$f" ] && [ ! -L "$HOME/$f" ] && mv "$HOME/$f" "$HOME/$f.old-$TS" && echo "  ~/$f -> ~/$f.old-$TS"
 done
 
+# gcloud 配置目录从 ~/.gcloud 改回默认的 ~/.config/gcloud（不再设置 CLOUDSDK_CONFIG）。
+# 已有的 ~/.config/gcloud 是没设环境变量的程序生成的副本，先备份；~/.gcloud 留个软链过渡，
+# 让已经打开的终端（还带着旧的 CLOUDSDK_CONFIG）继续能用，确认后可删。
+if [ -d "$HOME/.gcloud" ] && [ ! -L "$HOME/.gcloud" ]; then
+  [ -e "$HOME/.config/gcloud" ] && mv "$HOME/.config/gcloud" "$HOME/.config/gcloud.old-$TS" \
+    && echo "  ~/.config/gcloud -> ~/.config/gcloud.old-$TS"
+  mv "$HOME/.gcloud" "$HOME/.config/gcloud" && ln -s .config/gcloud "$HOME/.gcloud"
+  echo "  ~/.gcloud -> ~/.config/gcloud（~/.gcloud 留了过渡软链）"
+fi
+
 # 2. 切分支
 cd "$DOT"
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then

@@ -11,9 +11,7 @@ export EDITOR="nvim"
 # Task
 export TASK_X_REMOTE_TASKFILES=1
 
-# Google Cloud SDK
-export CLOUDSDK_CONFIG="$HOME/.gcloud"
-export GOOGLE_APPLICATION_CREDENTIALS="$CLOUDSDK_CONFIG/application_default_credentials.json"
+# Google Cloud SDK: 用默认的 ~/.config/gcloud（凭据也在那里，不进 repo）
 
 # Golang
 export GOROOT="$(go env GOROOT 2>/dev/null)"

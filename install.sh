@@ -68,6 +68,12 @@ cd "$DOT"
 # --no-folding: 只给 repo 里的每个文件建软链，目录都是本机真实目录，
 # app 自己生成的状态/凭据不会跑进 repo。
 info "stow home -> ~"
+# 新装的 Ubuntu 自带 /etc/skel 的 .bashrc 等：和模板一样的直接挪开，让 repo 的版本接管
+for f in .bashrc .zshenv; do
+  if [ -f "$HOME/$f" ] && [ ! -L "$HOME/$f" ] && [ -f "/etc/skel/$f" ] && cmp -s "$HOME/$f" "/etc/skel/$f"; then
+    mv "$HOME/$f" "$HOME/$f.skel"
+  fi
+done
 if ! stow --no-folding --restow --dir="$DOT" --target="$HOME" home 2>/tmp/dotfiles-stow.$$; then
   cat /tmp/dotfiles-stow.$$ >&2; rm -f /tmp/dotfiles-stow.$$
   die "上面这些文件在 ~ 里已存在且不是软链。确认后二选一：
@@ -102,7 +108,8 @@ if [ "$OS" = Darwin ]; then
     for src in "$HOME/$SRC_REL"/.[!.]* "$HOME/$SRC_REL"/*; do
       [ -e "$src" ] || continue
       name=$(basename "$src")
-      case "$name" in .DS_Store|.stowrc|.stow-local-ignore|Developer|*.icloud) continue ;; esac
+      # .zshrc/.bashrc 以前也放在这里，现在由 repo 提供（home/.zshenv、home/.bashrc）
+      case "$name" in .DS_Store|.stowrc|.stow-local-ignore|Developer|*.icloud|.zshrc|.bashrc) continue ;; esac
       dst="$HOME/$name"
       [ -L "$dst" ] && [ "$(readlink "$dst")" = "$SRC_REL/$name" ] && continue
       if [ -e "$dst" ] || [ -L "$dst" ]; then
