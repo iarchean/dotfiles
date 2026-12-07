@@ -96,4 +96,18 @@ mas "Infuse", id: 1136220934
 mas "Things", id: 904280696
 mas "VidHub", id: 1659622164
 
+vscode "anysphere.remote-containers"
+vscode "anysphere.remote-ssh"
+vscode "apvarun.celestial"
+vscode "castrogusttavo.symbols"
+vscode "golang.go"
+vscode "hashicorp.terraform"
+vscode "littensy.charmed-icons"
+vscode "mechatroner.rainbow-csv"
+vscode "ms-azuretools.vscode-containers"
+vscode "ms-azuretools.vscode-docker"
+vscode "mvllow.rose-pine"
+vscode "naumovs.color-highlight"
+vscode "tamasfe.even-better-toml"
+vscode "thang-nm.flow-icons"
 vscode "wiidede.liquid-ray"
