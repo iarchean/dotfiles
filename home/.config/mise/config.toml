@@ -24,7 +24,7 @@ rust = "latest"
 # Develop tools
 uv = "latest"
 direnv = "latest"
-"pipx:osxphotos" = "latest"
+"pipx:osxphotos" = { version = "latest", os = ["macos"] }
 yq = "latest"
 jq = "latest"
 kubectl = "latest"
