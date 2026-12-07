@@ -31,8 +31,8 @@ mackup restore && killall cfprefsd   # then log out and back in
 | Other macOS `defaults` | `scripts/macos-defaults` | `macos/defaults.txt` |
 | Secrets | iCloud Drive `dotfiles-sensitive/` | linked by `install.sh` |
 
-Not managed: AI agent CLIs (install by hand) and files apps rewrite themselves (`~/.claude/settings.json`,
-`opencode.json`, `~/.docker/config.json`).
+Not managed: AI agent CLIs (install by hand), files apps rewrite themselves (`~/.claude/settings.json`,
+`opencode.json`, `~/.docker/config.json`, Zed's prompt library) and the per-machine `~/.claude/statusline-command.sh`.
 
 Apps without a cask: Rex, FlClash, Khua, Meso, Yosei, MacLive, MediaCenter, Cicada, Tern.
 
