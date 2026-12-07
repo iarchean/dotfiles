@@ -4,6 +4,9 @@
 export XDG_CONFIG_HOME="$HOME/.config"
 export XDG_CACHE_HOME="$HOME/.cache"
 
+# brew bundle add / remove / cleanup / check use this without --file
+export HOMEBREW_BUNDLE_FILE="$HOME/dotfiles/Brewfile"
+
 # Editor
 export EDITOR="nvim"
 

@@ -39,7 +39,12 @@ Apps without a cask: Rex, FlClash, Khua, Meso, Yosei, MacLive, MediaCenter, Cica
 ## Daily use
 
 - Edit configs in place (they're links into `home/`) and commit.
-- After `git pull`: run `~/dotfiles/install.sh` if files were added or `Brewfile` / mise changed.
+- Add a CLI tool: `mise use -g <tool>` (`os = ["macos"]` to limit it; machine-only tools go in `config.local.toml`).
+  Remove: `mise unuse -g <tool>`.
+- Add an app: `brew install --cask <app> && brew bundle add --cask <app>`. Remove: `brew uninstall --cask <app> && brew bundle remove <app>`.
+  (`HOMEBREW_BUNDLE_FILE` points brew bundle at this repo's `Brewfile`.)
+- After `git pull`: run `~/dotfiles/install.sh`. It only installs; to drop what other machines removed:
+  `brew bundle cleanup` (preview, then `--force`) and `mise prune`.
 - Track a new file: move it to the same path under `home/`, then run `install.sh`.
 - macOS prefs synced by mackup: after changing them, run `mackup backup -f` on that machine.
 - `scripts/macos-defaults check | apply | watch`: `watch` prints the keys a settings change touched, ready to paste.
