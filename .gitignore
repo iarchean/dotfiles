@@ -1,8 +1,8 @@
 .DS_Store
 node_modules/
 
-# 旧布局（整个 ~/.config 链进 repo）的目录：尚未迁移的机器上这里是 ~/.config 等的实际内容
-# （含凭据/运行时状态），绝不能提交。scripts/migrate.sh 会把它们挪走
+# Old layout (whole ~/.config linked into the repo): on machines not yet migrated these hold
+# live app state and credentials. scripts/migrate.sh moves them out.
 /.config/
 /.claude/
 /.mackup/
@@ -10,6 +10,3 @@ node_modules/
 /.docker/
 /.gitconfig_global
 /.gitignore_global
-
-# wrangler 本地缓存（含账号信息）
-.wrangler/

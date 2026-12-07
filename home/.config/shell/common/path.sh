@@ -1,4 +1,4 @@
-# PATH（bash/zsh）。只加存在的目录。
+# PATH for bash/zsh; only directories that exist.
 for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
   [ -x "$b" ] && eval "$("$b" shellenv)" && break
 done

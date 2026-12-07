@@ -1,5 +1,4 @@
-# Common environment variables for all shells
-# This file is sourced by bash, zsh, and fish (via wrapper)
+# Shared environment for bash, zsh and fish (via bass).
 
 # XDG Base Directory
 export XDG_CONFIG_HOME="$HOME/.config"
@@ -10,8 +9,6 @@ export EDITOR="nvim"
 
 # Task
 export TASK_X_REMOTE_TASKFILES=1
-
-# Google Cloud SDK: 用默认的 ~/.config/gcloud（凭据也在那里，不进 repo）
 
 # Claude
 export CLAUDE_CODE_NO_FLICKER=1
