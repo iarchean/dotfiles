@@ -63,6 +63,18 @@ done
 [ -d "$OLD" ] && echo ">>> 旧布局遗留已挪到 $OLD（确认无误后可删）"
 
 # 4. 链接；本机已有的文件收进 repo，差异交给 git
+# stow --adopt 只能收普通文件：本机上是 symlink 的（repo 里本身就是 symlink，如 fish 的 docker.fish），
+# 指向相同就直接删掉，不同则挪到 .pre-stow-<时间>
+while IFS= read -r rel; do
+  t="$HOME/$rel"
+  [ -L "$t" ] || continue
+  case "$(realpath "$t" 2>/dev/null || true)" in "$DOT_REAL"/home/*) continue ;; esac
+  if [ -L "home/$rel" ] && [ "$(readlink "$t")" = "$(readlink "home/$rel")" ]; then
+    rm "$t"
+  else
+    mv "$t" "$t.pre-stow-$TS"; echo "  ~/$rel 是指向别处的 symlink，已挪到 ~/$rel.pre-stow-$TS"
+  fi
+done < <(git ls-files home | sed 's#^home/##')
 echo ">>> stow --adopt"
 stow --no-folding --adopt --dir="$DOT" --target="$HOME" home
 
