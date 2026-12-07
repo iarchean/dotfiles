@@ -20,6 +20,7 @@ python = "latest"
 "npm:pnpm" = "latest"
 bun = "latest"
 go = "latest"
+"go:golang.org/x/tools/gopls" = "latest"
 
 # Develop tools
 uv = "latest"
@@ -49,6 +50,12 @@ awscli = "latest"
 "github:GoogleContainerTools/skaffold" = "latest"
 "github:kubenetworks/kubevpn" = "latest"
 "aqua:hashicorp/terraform" = "latest"
-btop = "latest"
+btop = { version = "latest", os = ["linux"] }   # macOS 上 mise 没有 btop 构建，走 Brewfile
 flux2 = "latest"
 "github:nklmilojevic/sofka" = "latest"
+
+# Misc
+age = "latest"
+fastfetch = "latest"
+yt-dlp = "latest"
+cliamp = { version = "latest", os = ["macos"] }  # Linux 版要 libasound，devtoy 上用不着

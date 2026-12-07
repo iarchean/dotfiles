@@ -7,6 +7,8 @@
   ],
   "trustedformulae": [
     "fluxcd/tap/flux",
-    "nklmilojevic/sofka/sofka"
+    "k06a/tap/macpow",
+    "nklmilojevic/sofka/sofka",
+    "rgcr/formulae/m-cli"
   ]
 }

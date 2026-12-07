@@ -1,7 +1,12 @@
 {{ if eq .chezmoi.os "darwin" -}}
 #!/bin/bash
-# Brewfile 变化时重跑。hash: {{ include (joinPath .chezmoi.workingTree "Brewfile") | sha256sum }}
+# Brewfile / trust.json 变化时重跑。
+# Brewfile:   {{ include (joinPath .chezmoi.workingTree "Brewfile") | sha256sum }}
+# trust.json: {{ include "dot_config/homebrew/trust.json" | sha256sum }}
+# 用 after（而不是 before）：第三方 tap 的 formula/cask 需要 ~/.config/homebrew/trust.json，
+# 要等 chezmoi 先把它放好；且 brew 只在设置了 XDG_CONFIG_HOME 时才读那里。
 set -uo pipefail
+export XDG_CONFIG_HOME="$HOME/.config"
 for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
 command -v brew >/dev/null || { echo "Homebrew 未安装，先运行 install.sh" >&2; exit 1; }
 echo ">>> brew bundle"
