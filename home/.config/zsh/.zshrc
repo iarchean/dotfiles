@@ -24,7 +24,7 @@ command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
 source ~/.orbstack/shell/init.zsh 2>/dev/null || :
 
 # Google Cloud SDK completion
-[[ -f '/opt/homebrew/Caskroom/google-cloud-sdk/latest/google-cloud-sdk/completion.zsh.inc' ]] && source '/opt/homebrew/Caskroom/google-cloud-sdk/latest/google-cloud-sdk/completion.zsh.inc'
+[[ -f /opt/homebrew/share/google-cloud-sdk/completion.zsh.inc ]] && source /opt/homebrew/share/google-cloud-sdk/completion.zsh.inc
 
 # History
 HISTFILE="$HOME/.zsh_history"
@@ -34,10 +34,6 @@ setopt SHARE_HISTORY
 setopt HIST_IGNORE_DUPS
 
 # ---- 以下是各安装器要求加的片段，统一放这里（都有判断，没装就不生效）----
-# otty shell integration（只在 Otty 里生效）
-if [ -n "$OTTY_SHELL_INTEGRATION" ] && [ -r "$OTTY_SHELL_INTEGRATION/otty-integration.zsh" ]; then
-  . "$OTTY_SHELL_INTEGRATION/otty-integration.zsh"
-fi
 # open-knowledge cli
 [ -f "$HOME/.ok/env.sh" ] && . "$HOME/.ok/env.sh"
 # OpenClaw completion

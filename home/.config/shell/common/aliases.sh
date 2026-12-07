@@ -4,11 +4,9 @@
 # Basic utilities
 alias cp='cp -i'
 alias mv='mv -i'
-alias rm='rm -i'
 alias vim='nvim'
 alias p='cd -'
 alias s='cd ..'
-alias cal='gcal'
 
 # Listing (with .DS_Store hidden on macOS)
 alias ls='ls --color=auto -I .DS_Store'
@@ -19,7 +17,6 @@ alias l.='ls -dG .*'
 # kubectl
 alias k='kubectl'
 alias y='yt-dlp'
-alias ytb='youtube-dl -f bestvideo+bestaudio --merge-output-format mp4'
 
 # Network
 alias getip='wget http://ipinfo.io/ip -qO -'
@@ -39,12 +36,11 @@ alias github='gh repo view -w'
 alias cdi='cd ~/Library/Mobile\ Documents/com~apple~CloudDocs'
 
 # Tools
-alias aria='aria2c --conf-path="/Users/Archean/Misc/conf/aria2.conf" -D'
 alias console='screen /dev/tty.usbserial-AD0JJ0DU'
 
 # SSH connections are in ~/.aliases-sensitive
 
-# replase rm with trash
+# rm 用 trash（macOS 自带 /usr/bin/trash，Linux 用 trash-cli）
 alias rm='trash'
 
 # Claude Code
