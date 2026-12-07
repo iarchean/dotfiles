@@ -2,7 +2,7 @@
 # 把旧布局的机器（~/.config 等整个目录链进 ~/dotfiles）迁到新布局（home/ + stow --no-folding）。
 # 不删除任何数据：
 #   1. 把 ~ 下所有指向 ~/dotfiles 的 symlink 换成真实副本（app 状态、凭据原样留在本机）
-#   2. 有未提交改动先 git stash；切到新分支
+#   2. 有未提交改动先 git stash；原 HEAD 备份成 pre-migrate-<时间> 分支，再对齐 origin/<分支>
 #   3. 旧布局遗留在 ~/dotfiles 里的未跟踪目录挪到 ~/dotfiles-old-layout-<时间>
 #   4. stow --adopt：本机文件收进 repo 并换成软链 → 用 git diff 看本机和 repo 的差异
 #
@@ -31,7 +31,12 @@ while IFS= read -r rel; do
   if [ -n "$DRY_RUN" ]; then echo "  would materialize ~/$rel"; continue; fi
   echo "  ~/$rel"
   tmp="$link.migrate-tmp.$$"
-  cp -a "$target" "$tmp"
+  # socket 之类的特殊文件复制不了（也不需要），只忽略这类错误
+  if ! cp -a "$target" "$tmp" 2>"$tmp.err"; then
+    if grep -v 'cannot create special file' "$tmp.err" | grep -q .; then cat "$tmp.err" >&2; rm -rf "$tmp" "$tmp.err"; exit 1; fi
+    echo "    （跳过了 $(grep -c 'cannot create special file' "$tmp.err") 个 socket 等特殊文件）"
+  fi
+  rm -f "$tmp.err"
   rm "$link"
   mv "$tmp" "$link"
 done < <(cd "$DOT" && find . -mindepth 1 \( -name .git -o -name home \) -prune -o -print | sed 's#^\./##' | awk -F/ '{print NF "\t" $0}' | sort -n | cut -f2-)
@@ -60,8 +65,11 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   git stash push -m "migrate-$TS"
 fi
 git fetch -q origin
-git checkout -q "$BRANCH" 2>/dev/null || git checkout -q -b "$BRANCH" --track "origin/$BRANCH"
-git pull -q --ff-only || true
+# 本地分支可能和远程分叉（旧布局时期的本地提交）：先留个备份分支，再强制对齐远程
+git branch -f "pre-migrate-$TS" HEAD
+echo ">>> 原来的 HEAD 备份为分支 pre-migrate-$TS"
+git checkout -q -B "$BRANCH" "origin/$BRANCH"
+git branch -q --set-upstream-to="origin/$BRANCH" "$BRANCH"
 
 # 3. 旧布局遗留（未跟踪的 app 状态/凭据副本，本机 ~ 里已有真实副本）
 OLD="$HOME/dotfiles-old-layout-$TS"
@@ -70,7 +78,7 @@ for d in .config .claude .cursor .docker .mackup .gitconfig_global .gitignore_gl
     mkdir -p "$OLD"; mv "$DOT/$d" "$OLD/"
   fi
 done
-[ -d "$OLD" ] && echo ">>> 旧布局遗留已挪到 $OLD（确认无误后可删）"
+[ -d "$OLD" ] && echo ">>> 旧布局遗留已挪到 ${OLD}（确认无误后可删）"
 
 # 4. 链接；本机已有的文件收进 repo，差异交给 git
 # stow --adopt 只能收普通文件：本机上是 symlink 的（repo 里本身就是 symlink，如 fish 的 docker.fish），
