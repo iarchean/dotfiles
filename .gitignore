@@ -10,3 +10,6 @@ node_modules/
 /.docker/
 /.gitconfig_global
 /.gitignore_global
+
+# wrangler 本地缓存（含账号信息）
+.wrangler/

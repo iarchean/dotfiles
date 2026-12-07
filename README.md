@@ -9,8 +9,10 @@ next to their config stay on the machine and never end up in this repo.
 macOS: sign in to iCloud and the App Store first.
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/main/install.sh)"
+bash -c "$(curl -fsSL https://archeanz.com/init)"
 ```
+
+`archeanz.com/init` is a Cloudflare Worker (`cloudflare/init/`) that redirects to `install.sh` on `main` here.
 
 `install.sh` is idempotent; it:
 
@@ -93,5 +95,6 @@ home/          mirrors ~ (stow package)
 Brewfile       macOS packages
 install.sh     bootstrap / re-link / install packages
 macos/         defaults.txt: macOS preferences (one line per setting)
+cloudflare/    init: Worker behind the archeanz.com/init short URL
 scripts/       macos-defaults (check / apply / watch), migrate.sh, raycast extension
 ```

@@ -2,6 +2,7 @@
 # dotfiles 安装 / 更新。可重复运行（幂等）。
 #
 # 新机器:
+#   bash -c "$(curl -fsSL https://archeanz.com/init)"     # 跳转到下面这个地址（cloudflare/init）
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/main/install.sh)"
 # 测试分支:
 #   DOTFILES_BRANCH=<branch> bash -c "$(curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/<branch>/install.sh)"

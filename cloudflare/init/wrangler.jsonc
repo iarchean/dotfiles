@@ -1,0 +1,7 @@
+{
+  "name": "dotfiles-init",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "archeanz.com/init", "zone_name": "archeanz.com" }]
+}
