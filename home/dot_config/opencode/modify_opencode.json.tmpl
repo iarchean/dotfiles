@@ -1,7 +1,0 @@
-#!/bin/sh
-{{- /* magpie 等工具会往 opencode.json 写 MCP 配置，这些留在本机；repo 只管 .chezmoitemplates/opencode.json */}}
-# python3 缺失时（极简系统、首次安装前）原样保留文件，不中断 apply
-command -v python3 >/dev/null 2>&1 || { echo "WARN: python3 not found, leaving $(basename "$0") target unchanged" >&2; cat; exit 0; }
-exec python3 -c '
-{{ template "json-merge.py" (includeTemplate "opencode.json" . | fromJson | toJson) }}
-'

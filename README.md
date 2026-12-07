@@ -1,101 +1,82 @@
 # dotfiles
 
-Managed with [chezmoi](https://chezmoi.io). Machines: macOS (M4, M2) and Linux (devtoy, Ubuntu).
+Machines: macOS (M4, M2) and Linux (devtoy, Ubuntu). `home/` mirrors `~` and is linked file-by-file with
+[GNU stow](https://www.gnu.org/software/stow/) (`--no-folding`), so app state and credentials that apps write
+next to their config stay on the machine and never end up in this repo.
 
 ## New machine
 
-```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/main/install.sh)"
-```
-
-The script installs the prerequisites (CLT + Homebrew on macOS; git/curl on Linux), installs chezmoi,
-clones this repo to `~/dotfiles` and runs `chezmoi init --apply`, which:
-
-1. installs packages: `brew bundle` (macOS) / apt base packages + fish 4 (Linux)
-2. puts the dotfiles in place (plain files as symlinks into `~/dotfiles`, templates as copies)
-3. runs `mise install`
-
-You are asked once for your git name/email (stored locally in `~/.config/chezmoi/chezmoi.toml`).
-
-On macOS, once iCloud Drive has synced:
+macOS: sign in to iCloud and the App Store first.
 
 ```bash
-chezmoi apply      # links ~/.ssh ~/.kube ~/.aws ~/.gitconfig … from iCloud/dotfiles-sensitive
-mackup restore     # app preferences listed in ~/.config/mackup/mackup.cfg
-brew bundle --file ~/dotfiles/Brewfile   # after signing in to the App Store, for the mas apps
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/main/install.sh)"
 ```
 
-Optional: `chsh -s $(which fish)`, `bash ~/dotfiles/.macos`.
+`install.sh` is idempotent; it:
+
+1. installs the basics (CLT + Homebrew + stow on macOS; apt packages + fish 4 on Ubuntu)
+2. clones this repo to `~/dotfiles` and runs `stow --no-folding home`
+3. `brew bundle` (macOS), `mise install`
+4. links everything in iCloud `dotfiles-sensitive/` (`.ssh`, `.kube`, `.aws`, `.gitconfig`, …) into `~` (macOS)
+
+Then optionally: `mackup restore`, `chsh -s $(which fish)`, `bash ~/dotfiles/.macos`.
+
+## Daily use
+
+| Task | How |
+|---|---|
+| Edit a config | edit it in place (it's a symlink into `~/dotfiles/home`), commit |
+| Get changes from another machine | `git -C ~/dotfiles pull`; run `~/dotfiles/install.sh` if files were added or Brewfile / mise changed |
+| Start tracking a file | move it to the same path under `home/`, then `~/dotfiles/install.sh` (or `stow --no-folding -R -d ~/dotfiles -t ~ home`) |
+| Stop tracking a file | `git rm` it under `home/`, then re-stow; copy the file back into `~` if the machine still needs it |
 
 ## Where things are managed
 
 | What | Tool | Where |
 |---|---|---|
-| CLI tools (cross-platform) | mise | `home/dot_config/mise/config.toml` |
+| CLI tools (cross-platform) | mise | `home/.config/mise/config.toml` |
 | CLI tools mise can't do on macOS, GNU base, GUI apps, App Store | Homebrew | `Brewfile` |
-| AI agent CLIs (claude, pi, …) | not installed automatically; install by hand when needed | — |
-| Plain-text config (`~/.config/…`, `~/.claude/…`) | chezmoi | `home/` |
-| App preferences that live in `~/Library` | mackup (iCloud) | `home/dot_config/mackup/mackup.cfg`, `home/dot_mackup/` |
-| Secrets (`.ssh`, `.kube`, `.aws`, `.gitconfig`, …) | iCloud Drive, symlinked | `run_after_50-icloud-sensitive-darwin.sh.tmpl` |
-| Rex themes (stored in macOS prefs) | `~/.config/rex/themes/sync.py export/import` | imported on change by `run_onchange_after_40-rex-themes-darwin` |
+| AI agent CLIs | not installed automatically; install by hand when needed | — |
+| Plain-text config | stow | `home/` |
+| App preferences in `~/Library` | mackup (iCloud) | `home/.config/mackup/mackup.cfg`, `home/.mackup/` |
+| Secrets | iCloud Drive `dotfiles-sensitive/`, symlinked by `install.sh` | — |
+| Files apps rewrite themselves (`~/.claude/settings.json`, `opencode.json`, `~/.docker/config.json`, `~/.claude/CLAUDE.md`) | not managed, each machine keeps its own | — |
+
+Git: shared settings in `home/.config/git/{config,ignore}` (read by git automatically); name/email live in
+`~/.gitconfig`.
 
 Self-updating apps (Sparkle etc.) are fine as casks: Homebrew only does the first install, and `brew upgrade`
-skips casks marked `auto_updates` (unless `--greedy`), so the app updates itself without fighting brew.
+skips casks marked `auto_updates` (unless `--greedy`).
+
+### Per-machine differences
+
+Prefer conditions on what exists over hostnames, e.g. in fish: `test -d ~/.strix/bin; and fish_add_path -g ~/.strix/bin`.
+For mise, put machine-only tools in `~/.config/mise/config.local.toml` (see the `.example`).
 
 ### Manual installs
 
 Apps without a Homebrew cask: Rex, FlClash, Khua, Meso, Yosei, MacLive, MediaCenter, Cicada, Tern,
 iina+ (github.com/xjbeta/iina-plus). Xcode: `mas install 497799835`.
 
-## Existing stow-based machine
+## Migrating a machine from the old layout
+
+The old layout linked whole directories (`~/.config -> ~/dotfiles/.config`).
 
 ```bash
-cd ~/dotfiles && git fetch && git checkout <branch>   # to get the script
-DRY_RUN=1 bash scripts/migrate-from-stow.sh            # preview
-bash scripts/migrate-from-stow.sh                      # materialize symlinks, back up old repo, chezmoi init
-chezmoi diff && chezmoi apply -v
+DRY_RUN=1 bash ~/dotfiles/scripts/migrate.sh   # preview
+bash ~/dotfiles/scripts/migrate.sh             # materialize links, checkout, stow --adopt
+git -C ~/dotfiles diff                         # = what this machine has that the repo doesn't
 ```
 
-## Daily use
-
-| Task | Command |
-|---|---|
-| Edit a shared (symlinked) config | just edit it, then commit in `~/dotfiles` |
-| Edit a template | `chezmoi edit --apply <file>` |
-| Pull & apply on another machine | `chezmoi update` |
-| What differs locally | `chezmoi status` / `chezmoi diff` |
-| Start managing a new file | `chezmoi add <file>` |
-| New config dirs not yet managed | `chezmoi unmanaged ~/.config` |
+`stow --adopt` pulls the machine's versions into the repo, so `git diff` shows the per-machine differences:
+`git checkout -- <file>` to take the repo version, or commit to share it.
 
 ## Layout
 
 ```
-.chezmoiroot              -> home/ is the chezmoi source root
-home/
-  .chezmoi.toml.tmpl      per-machine data (name/email), symlink mode
-  .chezmoiignore          macOS-only paths skipped on Linux
-  .chezmoiexternal.toml   ghostty-shaders (was a submodule)
-  .chezmoiscripts/        brew bundle / apt / mise install (re-run when their inputs change)
-  .chezmoitemplates/      shared JSON for merged files, deepmerge + json-merge.py helpers
-  dot_config/ dot_claude/ ...
-Brewfile                  macOS packages
-install.sh                bootstrap for a new machine
-scripts/                  migrate-from-stow.sh, mise npm postinstall fix, raycast extension
-.macos                    macOS defaults (run manually)
+home/          mirrors ~ (stow package)
+Brewfile       macOS packages
+install.sh     bootstrap / re-link / install packages
+scripts/       migrate.sh, mise npm postinstall fix, raycast extension
+.macos         macOS defaults (run manually)
 ```
-
-### Per-machine differences
-
-In order of preference:
-
-1. **Condition on what exists**, not on hostname: `test -d ~/.strix/bin; and fish_add_path -g ...`,
-   `{{ if stat "~/.claude/JIRA.md" }}`.
-2. **App-native includes / local files**: e.g. `~/.config/mise/config.local.toml` (see the `.example`).
-3. **Templates** (`*.tmpl`) using `.chezmoi.os` / data from `.chezmoi.toml.tmpl`.
-
-### Files that apps rewrite
-
-`~/.claude/settings.json`, `~/.config/opencode/opencode.json` and `~/.docker/config.json` are `modify_` scripts:
-only the keys in `home/.chezmoitemplates/` are merged in (objects merged, arrays unioned), everything the
-app itself writes (permission allow-lists, plugins, MCP servers, auth) stays local. Note that removing an
-array item from the managed JSON does not remove it from machines that already have it.

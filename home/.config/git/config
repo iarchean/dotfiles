@@ -1,3 +1,6 @@
+# 公共 git 配置：git 会自动读取 ~/.config/git/config 和 ~/.config/git/ignore。
+# user.name / user.email 放在 ~/.gitconfig（macOS 上由 iCloud dotfiles-sensitive 链接）。
+
 
 [color]
     ui = true
@@ -73,7 +76,6 @@
 
 [core]
 #	editor = subl -n -w
-	excludesfile = ~/.gitignore_global
 	quotepath = false
 	longpaths = true
 	autocrlf = input

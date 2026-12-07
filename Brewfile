@@ -1,4 +1,4 @@
-# macOS 软件清单（chezmoi apply 时 Brewfile 有变化就自动 `brew bundle`）
+# macOS 软件清单（~/dotfiles/install.sh 会执行 `brew bundle`）
 #
 # 分工：
 #   - 命令行工具优先放 mise（~/.config/mise/config.toml），跨 macOS/Linux 一致；
@@ -13,8 +13,8 @@ tap "rgcr/formulae"
 tap "sozercan/repo"
 
 # ---- 底座 / 引导 ----
-brew "chezmoi"
 brew "mackup"
+brew "stow"
 brew "mas"
 brew "mise"
 brew "fish"

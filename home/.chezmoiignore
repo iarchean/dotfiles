@@ -1,9 +1,0 @@
-{{- /* 目标路径（相对于 ~）。只写真正「这台机器不该有」的东西 */ -}}
-
-{{ if ne .chezmoi.os "darwin" -}}
-# macOS-only
-.config/karabiner
-.config/mackup
-.config/rex
-.mackup
-{{- end }}
