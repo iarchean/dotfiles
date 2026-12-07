@@ -19,9 +19,12 @@ python = "latest"
 bun = "latest"
 go = "latest"
 "go:golang.org/x/tools/gopls" = "latest"
+rust = "latest"
 
 # Develop tools
 uv = "latest"
+direnv = "latest"
+"pipx:osxphotos" = "latest"
 yq = "latest"
 jq = "latest"
 kubectl = "latest"
