@@ -1,17 +1,12 @@
-# macOS 软件清单（~/dotfiles/install.sh 会执行 `brew bundle`）
-#
-# 分工：
-#   - 命令行工具优先放 mise（~/.config/mise/config.toml），跨 macOS/Linux 一致；
-#     这里只留 mise 里没有 / 不支持 macOS / 属于系统底座的 formula
-#   - 图形应用用 cask；带 auto_updates 的 app 由自己更新，`brew upgrade` 默认跳过它们
-#   - AI agent 命令行不自动安装，需要时手动装
-#   - 没有 cask 的 app 见 README「Manual installs」
+# macOS packages, installed by install.sh (`brew bundle`).
+# CLI tools go in mise (~/.config/mise/config.toml) unless mise lacks a macOS build.
+# Apps without a cask: see README.
 
 tap "darrylmorley/whatcable"
 tap "k06a/tap"
 tap "rgcr/formulae"
 
-# ---- 底座 / 引导 ----
+# ---- Bootstrap ----
 brew "mackup"
 brew "stow"
 brew "mas"
@@ -19,7 +14,7 @@ brew "mise"
 brew "fish"
 brew "tmux"
 
-# ---- GNU 工具链 ----
+# ---- GNU tools ----
 brew "coreutils"
 brew "gawk"
 brew "gcc"
@@ -28,8 +23,8 @@ brew "gnu-indent"
 brew "gnu-sed"
 brew "gnu-tar"
 
-# ---- 命令行（mise 无 macOS 版本或依赖系统库）----
-brew "btop"            # mise 的 btop 只有 Linux 构建
+# ---- CLI (no macOS build in mise) ----
+brew "btop"
 brew "ffmpeg"
 brew "fortio"
 brew "httpie"
@@ -42,7 +37,7 @@ brew "woff2"
 brew "k06a/tap/macpow"
 brew "rgcr/formulae/m-cli"
 
-# ---- 字体 ----
+# ---- Fonts ----
 cask "font-fira-code"
 cask "font-geist"
 cask "font-maple-mono"
@@ -51,7 +46,7 @@ cask "font-maple-mono-nf"
 cask "font-maple-mono-nf-cn"
 cask "font-monaspace"
 
-# ---- 终端 / 编辑器 / 开发 ----
+# ---- Development ----
 cask "android-platform-tools"
 cask "bruno"
 cask "dbx"
@@ -64,13 +59,13 @@ cask "virtualbuddy"
 cask "zed"
 
 # ---- AI ----
-cask "grok-build-app"   # 原 cursor
+cask "grok-build-app"   # Cursor
 cask "magpie"
 
-# ---- 浏览器 ----
+# ---- Browser ----
 cask "thebrowsercompany-dia"
 
-# ---- 系统工具 ----
+# ---- Utilities ----
 cask "altserver"
 cask "betterdisplay"
 cask "cloudflare-warp"
@@ -85,14 +80,14 @@ cask "uuremote"
 cask "wetype"
 cask "darrylmorley/whatcable/whatcable"
 
-# ---- 日常 / 媒体 / 其他 ----
+# ---- Media / communication ----
 cask "iina"
 cask "notion"
 cask "prismlauncher"
 cask "slack"
 cask "wechat"
 
-# ---- App Store（需先在 App Store 登录；失败不影响其他步骤）----
+# ---- App Store (sign in first) ----
 mas "Bob", id: 1630034110
 mas "Dropover", id: 1355679052
 mas "Infuse", id: 1136220934

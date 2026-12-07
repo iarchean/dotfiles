@@ -40,7 +40,7 @@ alias console='screen /dev/tty.usbserial-AD0JJ0DU'
 
 # SSH connections are in ~/.aliases-sensitive
 
-# rm 用 trash（macOS 自带 /usr/bin/trash，Linux 用 trash-cli）
+# macOS ships /usr/bin/trash; on Linux install trash-cli
 alias rm='trash'
 
 # Claude Code

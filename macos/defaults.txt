@@ -1,28 +1,20 @@
-# macOS 偏好清单，由 scripts/macos-defaults 读取：
-#   scripts/macos-defaults check   # 本机和清单不一致的项
-#   scripts/macos-defaults apply   # 写入不一致的项，并重启受影响的 app
-#   scripts/macos-defaults watch   # 记录 → 去系统设置里改 → 回车，打印出变化的 key（直接复制进来）
+# macOS preferences for scripts/macos-defaults (check / apply / watch).
 #
-# 格式：[-currentHost] <domain> <key> <type> <value...>    # 注释
-#   type: bool / int / float / string / array（后面跟多个值）/ dict（后面跟 k=v，值可为 true/false/数字/字符串）
-#   key 或 value 含空格时加引号；string 里的 ~ 会展开成 $HOME
-# 以 ! 开头的行是普通命令，只在 apply 时执行（check 不检查），如 pmset。
+# Format: [-currentHost] <domain> <key> <type> <value...>   # comment
+#   type: bool | int | float | string | array <values...> | dict <k=v...>
+#   Quote keys or values that contain spaces; ~ in strings expands to $HOME.
+# Lines starting with ! are shell commands, run by apply only.
 #
-# 下面以 M4 当前的设置为准；注释掉的是「M4/M2 都还是系统默认、旧脚本里想改」的项，需要就去掉 #。
-#
-# 不在这里管、由 mackup 整份同步的（mackup.cfg 里的 macosx / terminal）：
-#   NSGlobalDomain（~/Library/Preferences/.GlobalPreferences.plist：语言、外观、扩展名、弹簧文件夹、键盘重复…）
-#   系统快捷键（com.apple.symbolichotkeys：Spotlight ⌥Space、关掉的截图快捷键…）
-#   Terminal（com.apple.Terminal）
+# NSGlobalDomain, system shortcuts (com.apple.symbolichotkeys) and Terminal are synced by mackup instead.
 
-# ---------- 触控板（内置 + 蓝牙两份）----------
-com.apple.AppleMultitouchTrackpad                    ActuateDetents                               int  1   # 力度点按 + 触感反馈
+# ---------- Trackpad (built-in and Bluetooth) ----------
+com.apple.AppleMultitouchTrackpad                    ActuateDetents                               int  1
 com.apple.AppleMultitouchTrackpad                    ForceSuppressed                              int  0
-com.apple.AppleMultitouchTrackpad                    Clicking                                     int  1   # 轻点来点按
+com.apple.AppleMultitouchTrackpad                    Clicking                                     int  1   # tap to click
 com.apple.driver.AppleBluetoothMultitouch.trackpad   Clicking                                     int  1
 com.apple.AppleMultitouchTrackpad                    Dragging                                     int  1
 com.apple.driver.AppleBluetoothMultitouch.trackpad   Dragging                                     int  1
-com.apple.AppleMultitouchTrackpad                    TrackpadThreeFingerTapGesture                int  0   # 关闭三指轻点查询
+com.apple.AppleMultitouchTrackpad                    TrackpadThreeFingerTapGesture                int  0   # no three-finger look up
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadThreeFingerTapGesture                int  0
 com.apple.AppleMultitouchTrackpad                    TrackpadThreeFingerHorizSwipeGesture         int  2
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadThreeFingerHorizSwipeGesture         int  2
@@ -32,47 +24,29 @@ com.apple.AppleMultitouchTrackpad                    TrackpadFourFingerHorizSwip
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadFourFingerHorizSwipeGesture          int  2
 com.apple.AppleMultitouchTrackpad                    TrackpadFourFingerVertSwipeGesture           int  2
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadFourFingerVertSwipeGesture           int  2
-com.apple.AppleMultitouchTrackpad                    TrackpadTwoFingerDoubleTapGesture            int  1   # 智能缩放
+com.apple.AppleMultitouchTrackpad                    TrackpadTwoFingerDoubleTapGesture            int  1   # smart zoom
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadTwoFingerDoubleTapGesture            int  1
-com.apple.AppleMultitouchTrackpad                    TrackpadTwoFingerFromRightEdgeSwipeGesture   int  3   # 右边缘左滑 → 通知中心
+com.apple.AppleMultitouchTrackpad                    TrackpadTwoFingerFromRightEdgeSwipeGesture   int  3   # Notification Center
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadTwoFingerFromRightEdgeSwipeGesture   int  3
 com.apple.AppleMultitouchTrackpad                    TrackpadPinch                                int  1
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadPinch                                int  1
 com.apple.AppleMultitouchTrackpad                    TrackpadRotate                               int  1
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadRotate                               int  1
 
-# ---------- 截图 ----------
-# com.apple.screencapture  location  string  ~/Desktop
-# com.apple.screencapture  type      string  png
-
 # ---------- Finder ----------
 com.apple.finder  ShowExternalHardDrivesOnDesktop  bool    true
 com.apple.finder  ShowHardDrivesOnDesktop          bool    false
 com.apple.finder  ShowMountedServersOnDesktop      bool    true
 com.apple.finder  ShowRemovableMediaOnDesktop      bool    true
-com.apple.finder  FXPreferredViewStyle             string  clmv    # 分栏视图
-com.apple.finder  FXInfoPanesExpanded              dict    MetaData=true OpenWith=true   # 「显示简介」默认展开的栏
-# com.apple.finder  ShowStatusBar                    bool    true
-# com.apple.finder  ShowPathbar                      bool    true
-# com.apple.finder  _FXSortFoldersFirst              bool    true
-# com.apple.finder  FXDefaultSearchScope             string  SCcf    # 搜索当前文件夹
-# com.apple.finder  FXEnableExtensionChangeWarning   bool    false
-# com.apple.desktopservices  DSDontWriteNetworkStores  bool  true   # 网络盘 / U 盘不写 .DS_Store
-# com.apple.desktopservices  DSDontWriteUSBStores      bool  true
+com.apple.finder  FXPreferredViewStyle             string  clmv    # column view
+com.apple.finder  FXInfoPanesExpanded              dict    MetaData=true OpenWith=true
 
 # ---------- Dock ----------
 com.apple.dock  tilesize          int   30
 com.apple.dock  autohide          bool  false
-com.apple.dock  wvous-br-corner   int   14      # 右下角 → 快速备忘录
-# com.apple.dock  wvous-br-modifier       int   0
-# com.apple.dock  mineffect               string  scale
-# com.apple.dock  minimize-to-application bool  true
-# com.apple.dock  show-process-indicators bool  true
-# com.apple.dock  mru-spaces              bool  false   # 不按最近使用重排 Spaces
-# com.apple.dock  showhidden              bool  true    # 隐藏的 app 图标半透明
-# com.apple.dock  show-recents            bool  false
+com.apple.dock  wvous-br-corner   int   14      # bottom-right hot corner: Quick Note
 
-# ---------- 菜单栏 ----------
+# ---------- Menu bar ----------
 com.apple.menuextra.clock  FlashDateSeparators  bool  true
 com.apple.menuextra.clock  IsAnalog             bool  false
 com.apple.menuextra.clock  ShowAMPM             bool  true
@@ -85,23 +59,17 @@ com.apple.controlcenter    "NSStatusItem Visible NowPlaying"        bool  false
 com.apple.controlcenter    "NSStatusItem Visible AudioVideoModule"  bool  false
 com.apple.Siri             StatusMenuVisible    bool  false
 
-# ---------- App ----------
+# ---------- Apps ----------
 com.apple.ActivityMonitor  OpenMainWindow   bool    true
-com.apple.ActivityMonitor  ShowCategory     int     100     # 所有进程
-# com.apple.ActivityMonitor  IconType       int     5       # Dock 图标显示 CPU 使用率
-# com.apple.ActivityMonitor  SortColumn     string  CPUUsage
-# com.apple.ActivityMonitor  SortDirection  int     0
-# com.apple.TextEdit         RichText                   int  0   # 新文稿默认纯文本
-# com.apple.TextEdit         PlainTextEncoding          int  4   # UTF-8
-# com.apple.TextEdit         PlainTextEncodingForWrite  int  4
+com.apple.ActivityMonitor  ShowCategory     int     100     # all processes
 
-# ---------- 隐私 / 登录 ----------
+# ---------- Privacy / login ----------
 com.apple.AdLib        allowApplePersonalizedAdvertising  bool  false
-com.apple.loginwindow  TALLogoutSavesState                bool  false   # 登录时不恢复窗口
+com.apple.loginwindow  TALLogoutSavesState                bool  false   # don't reopen windows at login
 
-# ---------- 电源（不是 defaults，apply 时执行）----------
+# ---------- Power ----------
 ! sudo pmset -c sleep 0 disksleep 0 displaysleep 10 womp 1 powernap 1 standby 0
 ! sudo pmset -b sleep 1 disksleep 10 displaysleep 2 powernap 1 standby 1 lessbright 1
 
-# Safari 的偏好在沙盒里，终端没有「完全磁盘访问权限」时写不进去，在 Safari 设置里手动开：
-#   高级 → 显示完整网址、显示网页开发者功能；搜索 → 关闭搜索引擎建议
+# Safari's prefs are sandboxed; set by hand: Advanced > show full address, show web developer features;
+# Search > no search engine suggestions.

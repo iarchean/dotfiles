@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""macOS 偏好设置：按 macos/defaults.txt 检查 / 应用，或找出某个设置对应的 key。
+"""Check or apply the macOS preferences in macos/defaults.txt, or find the key behind a setting.
 
-  macos-defaults check        本机和清单不一致的项
-  macos-defaults apply        写入不一致的项，执行 ! 命令，重启受影响的 app
-  macos-defaults watch        记录当前设置 → 你去改设置 → 回车，打印变化（清单格式）
-  -f FILE                     指定清单（默认 <repo>/macos/defaults.txt）
+  macos-defaults check    list settings that differ from the file (exit 1 if any)
+  macos-defaults apply    write the differing settings, run the ! commands, restart affected apps
+  macos-defaults watch    snapshot, change a setting by hand, press Enter: prints the changed keys
+  -f FILE                 use another settings file (default: <repo>/macos/defaults.txt)
 """
 import os
 import plistlib
@@ -15,7 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.realpath(__file__))
 DEFAULT_LIST = os.path.join(HERE, "..", "macos", "defaults.txt")
 
-# 改了这些 domain 后需要重启的进程（Terminal 不在这里：脚本多半就跑在 Terminal 里）
+# Processes to restart after changing these domains (not Terminal: this usually runs in it).
 RESTART = {
     "com.apple.dock": "Dock",
     "com.apple.finder": "Finder",
@@ -29,7 +29,7 @@ RESTART = {
 GLOBAL = ("NSGlobalDomain", "-g", "-globalDomain")
 
 
-# ---------- 清单 ----------
+# ---------- settings file ----------
 class Item:
     def __init__(self, host, domain, key, typ, raw, lineno):
         self.host, self.domain, self.key, self.typ, self.raw, self.lineno = host, domain, key, typ, raw, lineno
@@ -41,14 +41,14 @@ class Item:
                 return True
             if s.lower() in ("false", "no", "0"):
                 return False
-            raise ValueError(f"bool 值无效: {s}")
+            raise ValueError(f"invalid bool: {s}")
         if typ == "int":
             return int(s)
         if typ == "float":
             return float(s)
         if typ == "string":
             return os.path.expanduser(s)
-        raise ValueError(f"未知类型: {typ}")
+        raise ValueError(f"unknown type: {typ}")
 
     @staticmethod
     def _auto(s):
@@ -72,7 +72,7 @@ class Item:
                 d[k] = self._auto(v)
             return d
         if len(self.raw) != 1:
-            raise ValueError(f"{self.typ} 需要正好一个值，得到 {self.raw}")
+            raise ValueError(f"{self.typ} takes exactly one value, got {self.raw}")
         return self._scalar(self.typ, self.raw[0])
 
     def label(self):
@@ -127,11 +127,11 @@ def load(path):
                 domain, key, typ, raw = tok[0], tok[1], tok[2], tok[3:]
                 items.append(Item(host, domain, key, typ, raw, n))
             except (ValueError, IndexError) as e:
-                sys.exit(f"{path}:{n}: 无法解析（{e}）: {s}")
+                sys.exit(f"{path}:{n}: cannot parse ({e}): {s}")
     return items, cmds
 
 
-# ---------- 读取当前值 ----------
+# ---------- current values ----------
 _cache = {}
 
 
@@ -168,7 +168,7 @@ def same(item, cur):
 
 def show(v):
     if v is None:
-        return "<未设置>"
+        return "<unset>"
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, list):
@@ -187,13 +187,13 @@ def drift(items):
     return out
 
 
-# ---------- 命令 ----------
+# ---------- commands ----------
 def cmd_check(path):
     items, cmds = load(path)
     d = drift(items)
     for it, cur in d:
-        print(f"  {it.label()}: 本机 {show(cur)} → 清单 {show(it.value)}")
-    print(f"{len(items)} 项中 {len(d)} 项不一致" + (f"；另有 {len(cmds)} 条 ! 命令不检查" if cmds else ""))
+        print(f"  {it.label()}: {show(cur)} (want {show(it.value)})")
+    print(f"{len(d)} of {len(items)} settings differ" + (f"; {len(cmds)} ! commands are not checked" if cmds else ""))
     return 1 if d else 0
 
 
@@ -216,9 +216,9 @@ def cmd_apply(path):
         subprocess.run(c, shell=True)
     for app in sorted(restart):
         subprocess.run(["killall", app], capture_output=True)
-    print(f"写入 {len(d)} 项" + (f"，重启 {', '.join(sorted(restart))}" if restart else "") + "。部分设置要注销或重启后生效。")
+    print(f"wrote {len(d)} settings" + (f", restarted {', '.join(sorted(restart))}" if restart else "") + ". Some take effect after logging out.")
     if any(it.domain.lower() == "com.apple.terminal" for it, _ in d):
-        print("Terminal 的设置在重开 Terminal 后生效。")
+        print("Terminal settings take effect after reopening Terminal.")
     return 0
 
 
@@ -248,13 +248,13 @@ def entry(dom, host, key, v):
         return f"{h}{dom}  {k}  array  " + " ".join(shlex.quote(str(x)) for x in v)
     if isinstance(v, dict) and all(isinstance(x, (str, int, float, bool)) for x in v.values()):
         return f"{h}{dom}  {k}  dict  " + " ".join(f"{a}={show(b)}" for a, b in v.items())
-    return f"# {h}{dom}  {k}  （{type(v).__name__}，结构复杂，需手写）"
+    return f"# {h}{dom}  {k}  ({type(v).__name__}: too complex, write by hand)"
 
 
 def cmd_watch(_path):
-    print("记录当前设置…")
+    print("taking a snapshot...")
     before = snapshot()
-    input("现在去系统设置 / app 里改，改完回到这里按回车… ")
+    input("change the setting in System Settings or the app, then press Enter... ")
     after = snapshot()
     found = 0
     for (dom, host), new in after.items():
@@ -263,16 +263,16 @@ def cmd_watch(_path):
             if old.get(key) != new.get(key):
                 found += 1
                 if key not in new:
-                    print(f"# 删除了: {'-currentHost ' if host else ''}{dom} {key}")
+                    print(f"# removed: {'-currentHost ' if host else ''}{dom} {key}")
                 else:
                     print(entry(dom, host, key, new[key]))
     if not found:
-        print("没有变化（有的设置写在沙盒容器里，读不到；或者要等 app 自己落盘）")
+        print("no changes (sandboxed apps keep prefs where this can't see them, or the app hasn't saved yet)")
     return 0
 
 
 def main():
-    sys.stdout.reconfigure(line_buffering=True)  # 和子进程输出保持顺序
+    sys.stdout.reconfigure(line_buffering=True)  # keep order with subprocess output
     args = sys.argv[1:]
     path = DEFAULT_LIST
     if "-f" in args:
@@ -280,7 +280,7 @@ def main():
         path = args[i + 1]
         del args[i:i + 2]
     if sys.platform != "darwin":
-        sys.exit("只支持 macOS")
+        sys.exit("macOS only")
     cmd = args[0] if args else ""
     fn = {"check": cmd_check, "apply": cmd_apply, "watch": cmd_watch}.get(cmd)
     if not fn:

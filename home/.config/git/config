@@ -1,5 +1,4 @@
-# 公共 git 配置：git 会自动读取 ~/.config/git/config 和 ~/.config/git/ignore。
-# user.name / user.email 放在 ~/.gitconfig（macOS 上由 iCloud dotfiles-sensitive 链接）。
+# Shared git config. user.name / user.email live in ~/.gitconfig (per machine, or from iCloud).
 
 
 [color]
@@ -121,7 +120,7 @@
 [safe]
 	directory = *
 
-# delta（以前只写在各机器本地的 ~/.gitconfig 里）
+# delta
 [core]
 	pager = delta
 [interactive]
