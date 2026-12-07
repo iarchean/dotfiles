@@ -75,6 +75,9 @@ end
 # Added by OrbStack: command-line tools and integration
 # This won't be added again if you remove it.
 source ~/.orbstack/shell/init2.fish 2>/dev/null || :
+# OrbStack 自带的 docker/kubectl/orbctl 补全（以前用 completions/docker.fish 软链过去）
+set -l orb_comp /Applications/OrbStack.app/Contents/Resources/completions/fish
+test -d $orb_comp; and set -ga fish_complete_path $orb_comp
 
 # >>> otty shell integration >>>
 # Added by Otty — toggle in Settings > Shell > Shell Integration.
