@@ -17,7 +17,35 @@ clones this repo to `~/dotfiles` and runs `chezmoi init --apply`, which:
 
 You are asked once for your git name/email (stored locally in `~/.config/chezmoi/chezmoi.toml`).
 
-Optional afterwards: `chsh -s $(which fish)`, `bash ~/dotfiles/.macos`.
+On macOS, once iCloud Drive has synced:
+
+```bash
+chezmoi apply      # links ~/.ssh ~/.kube ~/.aws ~/.gitconfig … from iCloud/dotfiles-sensitive
+mackup restore     # app preferences listed in ~/.config/mackup/mackup.cfg
+brew bundle --file ~/dotfiles/Brewfile   # after signing in to the App Store, for the mas apps
+```
+
+Optional: `chsh -s $(which fish)`, `bash ~/dotfiles/.macos`.
+
+## Where things are managed
+
+| What | Tool | Where |
+|---|---|---|
+| CLI tools (cross-platform) | mise | `home/dot_config/mise/config.toml` |
+| CLI tools mise can't do on macOS, GNU base, GUI apps, App Store | Homebrew | `Brewfile` |
+| AI agent CLIs (claude, pi) | their own installers, self-updating | `home/.chezmoiscripts/run_onchange_after_30-ai-tools.sh.tmpl` |
+| Plain-text config (`~/.config/…`, `~/.claude/…`) | chezmoi | `home/` |
+| App preferences that live in `~/Library` | mackup (iCloud) | `home/dot_config/mackup/mackup.cfg`, `home/dot_mackup/` |
+| Secrets (`.ssh`, `.kube`, `.aws`, `.gitconfig`, …) | iCloud Drive, symlinked | `run_after_50-icloud-sensitive-darwin.sh.tmpl` |
+| Rex themes (stored in macOS prefs) | `~/.config/rex/themes/sync.py export/import` | imported on change by `run_onchange_after_40-rex-themes-darwin` |
+
+Self-updating apps (Sparkle etc.) are fine as casks: Homebrew only does the first install, and `brew upgrade`
+skips casks marked `auto_updates` (unless `--greedy`), so the app updates itself without fighting brew.
+
+### Manual installs
+
+Apps without a Homebrew cask: Rex, FlClash, Khua, Meso, Yosei, MacLive, MediaCenter, Cicada, Tern,
+iina+ (github.com/xjbeta/iina-plus). Xcode: `mas install 497799835`.
 
 ## Existing stow-based machine
 

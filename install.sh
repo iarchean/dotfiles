@@ -60,6 +60,16 @@ cat <<EOF
 
 完成。后续可选步骤：
   - 默认 shell 改成 fish:  ${FISH:+grep -qx $FISH /etc/shells || echo $FISH | sudo tee -a /etc/shells; chsh -s $FISH}
-  - macOS 系统偏好:        bash $SRC/.macos
+EOF
+if [ "$(uname -s)" = Darwin ]; then
+cat <<EOF
+  - iCloud Drive 同步完后:  chezmoi apply        # 链接 iCloud/dotfiles-sensitive（.ssh .kube .gitconfig …）
+                           mackup restore       # 恢复 app 偏好（mackup.cfg 里列的那些）
+  - App Store 登录后:       brew bundle --file=$SRC/Brewfile   # 补装 mas 应用
+  - 没有 cask 的 app:       见 $SRC/README.md「Manual installs」（Rex 等）
+  - macOS 系统偏好:         bash $SRC/.macos
+EOF
+fi
+cat <<EOF
   - 日常:                  chezmoi update（拉取并应用） / chezmoi diff / chezmoi status
 EOF
