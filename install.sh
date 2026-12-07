@@ -132,7 +132,7 @@ info "完成。可选步骤："
   echo "  默认 shell 改 fish:   grep -qx $FISH /etc/shells || echo $FISH | sudo tee -a /etc/shells; chsh -s $FISH"
 if [ "$OS" = Darwin ]; then
   echo "  恢复 app 偏好:        mackup restore"
-  echo "  macOS 系统偏好:       bash $DOT/.macos"
+  echo "  macOS 系统偏好:       $DOT/scripts/macos-defaults check / apply   （清单: macos/defaults.txt）"
   echo "  没有 cask 的 app:     见 $DOT/README.md「Manual installs」"
 fi
 git config user.email >/dev/null 2>&1 || \

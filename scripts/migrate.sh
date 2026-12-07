@@ -39,7 +39,7 @@ echo "    共 $count 个"
 [ -n "$DRY_RUN" ] && exit 0
 
 # 旧布局专用、新布局已不需要的文件（git 配置改到 ~/.config/git/）
-for f in .gitconfig_global .gitignore_global .macos; do
+for f in .gitconfig_global .gitignore_global .macos; do  # .macos 已换成 scripts/macos-defaults
   [ -f "$HOME/$f" ] && [ ! -L "$HOME/$f" ] && mv "$HOME/$f" "$HOME/$f.old-$TS" && echo "  ~/$f -> ~/$f.old-$TS"
 done
 

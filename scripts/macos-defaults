@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""macOS 偏好设置：按 macos/defaults.txt 检查 / 应用，或找出某个设置对应的 key。
+
+  macos-defaults check        本机和清单不一致的项
+  macos-defaults apply        写入不一致的项，执行 ! 命令，重启受影响的 app
+  macos-defaults watch        记录当前设置 → 你去改设置 → 回车，打印变化（清单格式）
+  -f FILE                     指定清单（默认 <repo>/macos/defaults.txt）
+"""
+import os
+import plistlib
+import shlex
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+DEFAULT_LIST = os.path.join(HERE, "..", "macos", "defaults.txt")
+
+# 改了这些 domain 后需要重启的进程（Terminal 不在这里：脚本多半就跑在 Terminal 里）
+RESTART = {
+    "com.apple.dock": "Dock",
+    "com.apple.finder": "Finder",
+    "com.apple.desktopservices": "Finder",
+    "com.apple.screencapture": "SystemUIServer",
+    "com.apple.menuextra.clock": "ControlCenter",
+    "com.apple.controlcenter": "ControlCenter",
+    "com.apple.Siri": "SystemUIServer",
+    "com.apple.ActivityMonitor": "Activity Monitor",
+}
+GLOBAL = ("NSGlobalDomain", "-g", "-globalDomain")
+
+
+# ---------- 清单 ----------
+class Item:
+    def __init__(self, host, domain, key, typ, raw, lineno):
+        self.host, self.domain, self.key, self.typ, self.raw, self.lineno = host, domain, key, typ, raw, lineno
+        self.value = self._parse()
+
+    def _scalar(self, typ, s):
+        if typ == "bool":
+            if s.lower() in ("true", "yes", "1"):
+                return True
+            if s.lower() in ("false", "no", "0"):
+                return False
+            raise ValueError(f"bool 值无效: {s}")
+        if typ == "int":
+            return int(s)
+        if typ == "float":
+            return float(s)
+        if typ == "string":
+            return os.path.expanduser(s)
+        raise ValueError(f"未知类型: {typ}")
+
+    @staticmethod
+    def _auto(s):
+        if s.lower() in ("true", "false"):
+            return s.lower() == "true"
+        try:
+            return int(s)
+        except ValueError:
+            try:
+                return float(s)
+            except ValueError:
+                return s
+
+    def _parse(self):
+        if self.typ == "array":
+            return [v if isinstance(self._auto(v), bool) else self._auto(v) for v in self.raw]
+        if self.typ == "dict":
+            d = {}
+            for kv in self.raw:
+                k, _, v = kv.partition("=")
+                d[k] = self._auto(v)
+            return d
+        if len(self.raw) != 1:
+            raise ValueError(f"{self.typ} 需要正好一个值，得到 {self.raw}")
+        return self._scalar(self.typ, self.raw[0])
+
+    def label(self):
+        return f"{'-currentHost ' if self.host else ''}{self.domain} {shlex.quote(self.key)}"
+
+    def write_args(self):
+        args = ["defaults"] + (["-currentHost"] if self.host else []) + ["write", self.domain, self.key]
+        if self.typ == "array":
+            args.append("-array")
+            for v in self.value:
+                args += [_type_flag(v), _fmt(v)] if not isinstance(v, str) else ["-string", v]
+        elif self.typ == "dict":
+            args.append("-dict")
+            for k, v in self.value.items():
+                args += [k, _type_flag(v), _fmt(v)]
+        else:
+            args += ["-" + self.typ, _fmt(self.value)]
+        return args
+
+
+def _type_flag(v):
+    if isinstance(v, bool):
+        return "-bool"
+    if isinstance(v, int):
+        return "-int"
+    if isinstance(v, float):
+        return "-float"
+    return "-string"
+
+
+def _fmt(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return str(v)
+
+
+def load(path):
+    items, cmds = [], []
+    with open(path) as f:
+        for n, line in enumerate(f, 1):
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            if s.startswith("!"):
+                cmds.append(s[1:].strip())
+                continue
+            try:
+                tok = shlex.split(s, comments=True)
+                host = tok[0] == "-currentHost"
+                if host:
+                    tok = tok[1:]
+                domain, key, typ, raw = tok[0], tok[1], tok[2], tok[3:]
+                items.append(Item(host, domain, key, typ, raw, n))
+            except (ValueError, IndexError) as e:
+                sys.exit(f"{path}:{n}: 无法解析（{e}）: {s}")
+    return items, cmds
+
+
+# ---------- 读取当前值 ----------
+_cache = {}
+
+
+def export(domain, host=False):
+    k = (domain, host)
+    if k not in _cache:
+        d = "-g" if domain in GLOBAL else domain
+        cmd = ["defaults"] + (["-currentHost"] if host else []) + ["export", d, "-"]
+        r = subprocess.run(cmd, capture_output=True)
+        try:
+            _cache[k] = plistlib.loads(r.stdout) if r.returncode == 0 and r.stdout else {}
+        except Exception:
+            _cache[k] = {}
+    return _cache[k]
+
+
+def same(item, cur):
+    want = item.value
+    if item.typ == "bool":
+        return cur is not None and bool(cur) == want and not isinstance(cur, str)
+    if item.typ == "float":
+        try:
+            return abs(float(cur) - want) < 1e-9
+        except (TypeError, ValueError):
+            return False
+    if item.typ == "int":
+        return isinstance(cur, (int, float)) and not isinstance(cur, bool) and cur == want or cur is True and want == 1 or cur is False and want == 0
+    if item.typ == "array":
+        return isinstance(cur, list) and [str(x) for x in cur] == [str(x) for x in want]
+    if item.typ == "dict":
+        return isinstance(cur, dict) and all(k in cur and str(cur[k]) == str(v) or (isinstance(v, bool) and cur.get(k) == v) for k, v in want.items())
+    return cur == want
+
+
+def show(v):
+    if v is None:
+        return "<未设置>"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, list):
+        return " ".join(map(str, v))
+    if isinstance(v, dict):
+        return " ".join(f"{k}={show(x)}" for k, x in v.items())
+    return str(v)
+
+
+def drift(items):
+    out = []
+    for it in items:
+        cur = export(it.domain, it.host).get(it.key)
+        if not same(it, cur):
+            out.append((it, cur))
+    return out
+
+
+# ---------- 命令 ----------
+def cmd_check(path):
+    items, cmds = load(path)
+    d = drift(items)
+    for it, cur in d:
+        print(f"  {it.label()}: 本机 {show(cur)} → 清单 {show(it.value)}")
+    print(f"{len(items)} 项中 {len(d)} 项不一致" + (f"；另有 {len(cmds)} 条 ! 命令不检查" if cmds else ""))
+    return 1 if d else 0
+
+
+def cmd_apply(path):
+    items, cmds = load(path)
+    d = drift(items)
+    if any(c.startswith("sudo") for c in cmds):
+        subprocess.run(["sudo", "-v"], check=True)
+    subprocess.run(["osascript", "-e", 'tell application "System Settings" to quit'], capture_output=True)
+    restart = set()
+    for it, cur in d:
+        print(f"  {it.label()}: {show(cur)} → {show(it.value)}")
+        r = subprocess.run(it.write_args(), capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f"    WARN: {r.stderr.strip()}", file=sys.stderr)
+        if it.domain in RESTART:
+            restart.add(RESTART[it.domain])
+    for c in cmds:
+        print(f"  ! {c}")
+        subprocess.run(c, shell=True)
+    for app in sorted(restart):
+        subprocess.run(["killall", app], capture_output=True)
+    print(f"写入 {len(d)} 项" + (f"，重启 {', '.join(sorted(restart))}" if restart else "") + "。部分设置要注销或重启后生效。")
+    if any(it.domain.lower() == "com.apple.terminal" for it, _ in d):
+        print("Terminal 的设置在重开 Terminal 后生效。")
+    return 0
+
+
+def snapshot():
+    r = subprocess.run(["defaults", "domains"], capture_output=True, text=True)
+    domains = [x.strip() for x in r.stdout.split(",") if x.strip()] + ["NSGlobalDomain"]
+    snap = {}
+    for host in (False, True):
+        for dom in domains if not host else ["NSGlobalDomain"]:
+            _cache.pop((dom, host), None)
+            snap[(dom, host)] = export(dom, host)
+    return snap
+
+
+def entry(dom, host, key, v):
+    h = "-currentHost " if host else ""
+    k = shlex.quote(key)
+    if isinstance(v, bool):
+        return f"{h}{dom}  {k}  bool  {show(v)}"
+    if isinstance(v, int):
+        return f"{h}{dom}  {k}  int  {v}"
+    if isinstance(v, float):
+        return f"{h}{dom}  {k}  float  {v}"
+    if isinstance(v, str):
+        return f"{h}{dom}  {k}  string  {shlex.quote(v)}"
+    if isinstance(v, list) and all(isinstance(x, (str, int, float)) for x in v):
+        return f"{h}{dom}  {k}  array  " + " ".join(shlex.quote(str(x)) for x in v)
+    if isinstance(v, dict) and all(isinstance(x, (str, int, float, bool)) for x in v.values()):
+        return f"{h}{dom}  {k}  dict  " + " ".join(f"{a}={show(b)}" for a, b in v.items())
+    return f"# {h}{dom}  {k}  （{type(v).__name__}，结构复杂，需手写）"
+
+
+def cmd_watch(_path):
+    print("记录当前设置…")
+    before = snapshot()
+    input("现在去系统设置 / app 里改，改完回到这里按回车… ")
+    after = snapshot()
+    found = 0
+    for (dom, host), new in after.items():
+        old = before.get((dom, host), {})
+        for key in sorted(set(old) | set(new)):
+            if old.get(key) != new.get(key):
+                found += 1
+                if key not in new:
+                    print(f"# 删除了: {'-currentHost ' if host else ''}{dom} {key}")
+                else:
+                    print(entry(dom, host, key, new[key]))
+    if not found:
+        print("没有变化（有的设置写在沙盒容器里，读不到；或者要等 app 自己落盘）")
+    return 0
+
+
+def main():
+    sys.stdout.reconfigure(line_buffering=True)  # 和子进程输出保持顺序
+    args = sys.argv[1:]
+    path = DEFAULT_LIST
+    if "-f" in args:
+        i = args.index("-f")
+        path = args[i + 1]
+        del args[i:i + 2]
+    if sys.platform != "darwin":
+        sys.exit("只支持 macOS")
+    cmd = args[0] if args else ""
+    fn = {"check": cmd_check, "apply": cmd_apply, "watch": cmd_watch}.get(cmd)
+    if not fn:
+        sys.exit(__doc__)
+    sys.exit(fn(path))
+
+
+if __name__ == "__main__":
+    main()

@@ -19,7 +19,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/main/i
 3. `brew bundle` (macOS), `mise install`
 4. links everything in iCloud `dotfiles-sensitive/` (`.ssh`, `.kube`, `.aws`, `.gitconfig`, …) into `~` (macOS)
 
-Then optionally: `mackup restore`, `chsh -s $(which fish)`, `bash ~/dotfiles/.macos`.
+Then optionally: `mackup restore`, `chsh -s $(which fish)`, `~/dotfiles/scripts/macos-defaults apply`.
 
 ## Daily use
 
@@ -50,6 +50,12 @@ and `~/.bashrc` (sources `~/.config/bash/.bashrc`; bash can't be relocated). Git
 Self-updating apps (Sparkle etc.) are fine as casks: Homebrew only does the first install, and `brew upgrade`
 skips casks marked `auto_updates` (unless `--greedy`).
 
+### macOS preferences
+
+`macos/defaults.txt` lists `defaults` settings one per line. `scripts/macos-defaults check` shows what differs on
+this machine, `apply` writes the differences and restarts only the affected apps, and `watch` finds the key behind
+a setting: it snapshots all domains, you change the setting, press Enter, and it prints ready-to-paste lines.
+
 ### Per-machine differences
 
 Prefer conditions on what exists over hostnames, e.g. in fish: `test -d ~/.strix/bin; and fish_add_path -g ~/.strix/bin`.
@@ -78,6 +84,6 @@ git -C ~/dotfiles diff                         # = what this machine has that th
 home/          mirrors ~ (stow package)
 Brewfile       macOS packages
 install.sh     bootstrap / re-link / install packages
-scripts/       migrate.sh, raycast extension
-.macos         macOS defaults (run manually)
+macos/         defaults.txt: macOS preferences (one line per setting)
+scripts/       macos-defaults (check / apply / watch), migrate.sh, raycast extension
 ```
