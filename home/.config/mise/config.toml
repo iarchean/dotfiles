@@ -1,0 +1,58 @@
+[settings]
+idiomatic_version_file_enable_tools = ["node"]
+experimental = true
+
+[tools]
+"github:rtk-ai/rtk" = "latest"
+"npm:aws-cost-cli" = "latest"
+
+# Cloudflare
+"npm:wrangler" = "latest"
+"npm:cf" = "latest"
+
+# Languages
+node = "latest"
+ko = "latest"
+sops = "latest"
+python = "latest"
+"npm:pnpm" = "latest"
+bun = "latest"
+go = "latest"
+"go:golang.org/x/tools/gopls" = "latest"
+
+# Develop tools
+uv = "latest"
+yq = "latest"
+jq = "latest"
+kubectl = "latest"
+crane = "latest"
+helm = "latest"
+cmctl = "latest"
+croc = "latest"
+dive = "latest"
+task = "latest"
+lazygit = "latest"
+k6 = "latest"
+delta = "latest"
+fzf = "latest"
+gh = "latest"
+awscli = "latest"
+"aqua:aws/aws-sam-cli" = "latest"
+"github:bensadeh/tailspin" = "latest"
+"github:fullstorydev/grpcui" = "latest"
+"github:neovim/neovim" = "latest"
+"github:starship/starship" = "latest"
+"github:zellij-org/zellij" = "latest"
+"github:derailed/k9s" = "latest"
+"github:jesseduffield/lazydocker" = "latest"
+"github:GoogleContainerTools/skaffold" = "latest"
+"aqua:hashicorp/terraform" = "latest"
+btop = { version = "latest", os = ["linux"] }
+flux2 = "latest"
+"github:nklmilojevic/sofka" = "latest"
+
+# Misc
+age = "latest"
+fastfetch = "latest"
+yt-dlp = "latest"
+cliamp = { version = "latest", os = ["macos"] }

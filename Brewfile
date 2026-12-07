@@ -1,42 +1,48 @@
-tap "bjarneo/cliamp"
+# macOS 软件清单（~/dotfiles/install.sh 会执行 `brew bundle`）
+#
+# 分工：
+#   - 命令行工具优先放 mise（~/.config/mise/config.toml），跨 macOS/Linux 一致；
+#     这里只留 mise 里没有 / 不支持 macOS / 属于系统底座的 formula
+#   - 图形应用用 cask；带 auto_updates 的 app 由自己更新，`brew upgrade` 默认跳过它们
+#   - AI agent 命令行不自动安装，需要时手动装
+#   - 没有 cask 的 app 见 README「Manual installs」
+
+tap "darrylmorley/whatcable"
 tap "k06a/tap"
 tap "rgcr/formulae"
-tap "sozercan/repo"
-brew "btop"
-brew "coreutils"
-brew "fastfetch"
-brew "ffmpeg"
+
+# ---- 底座 / 引导 ----
+brew "mackup"
+brew "stow"
+brew "mas"
+brew "mise"
 brew "fish"
+brew "tmux"
+
+# ---- GNU 工具链 ----
+brew "coreutils"
 brew "gawk"
 brew "gcc"
 brew "gnu-getopt"
 brew "gnu-indent"
 brew "gnu-sed"
 brew "gnu-tar"
+
+# ---- 命令行（mise 无 macOS 版本或依赖系统库）----
+brew "btop"            # mise 的 btop 只有 Linux 构建
+brew "ffmpeg"
+brew "fortio"
 brew "httpie"
 brew "ipcalc"
-brew "kubevpn"
-brew "mackup"
-brew "mas"
-brew "mise"
 brew "mole"
 brew "snitch"
-brew "stow"
-brew "tmux"
 brew "tree"
 brew "wget"
 brew "woff2"
-brew "yt-dlp"
-brew "bjarneo/cliamp/cliamp"
 brew "k06a/tap/macpow"
 brew "rgcr/formulae/m-cli"
-cask "android-platform-tools"
-cask "claude"
-cask "cloudflare-warp"
-cask "conductor"
-cask "cursor"
-cask "datagrip"
-cask "droid"
+
+# ---- 字体 ----
 cask "font-fira-code"
 cask "font-geist"
 cask "font-maple-mono"
@@ -44,41 +50,53 @@ cask "font-maple-mono-cn"
 cask "font-maple-mono-nf"
 cask "font-maple-mono-nf-cn"
 cask "font-monaspace"
+
+# ---- 终端 / 编辑器 / 开发 ----
+cask "android-platform-tools"
+cask "bruno"
+cask "dbx"
 cask "gcloud-cli"
 cask "ghostty"
-cask "google-chrome"
-cask "iina"
-# iina+ 未过 macOS 公证，Homebrew cask 2026-09-01 disable；
-# 保留本机 app 走 Sparkle 自更新，新机器从 github.com/xjbeta/iina-plus/releases 手动装
+cask "markedit"
+cask "orbstack"
+cask "utm"
+cask "virtualbuddy"
+cask "zed"
+
+# ---- AI ----
+cask "grok-build-app"   # 原 cursor
+cask "magpie"
+
+# ---- 浏览器 ----
+cask "thebrowsercompany-dia"
+
+# ---- 系统工具 ----
+cask "altserver"
+cask "betterdisplay"
+cask "cloudflare-warp"
 cask "itsycal"
 cask "karabiner-elements"
 cask "keka"
-cask "kitty"
-cask "notion"
-cask "openinterminal"
-cask "orbstack"
-cask "prismlauncher"
 cask "raycast"
-cask "setapp"
-cask "slack"
+cask "snapzy"
 cask "surge"
-cask "tablepro"
 cask "tailscale-app"
-cask "thebrowsercompany-dia"
-cask "utm"
 cask "uuremote"
-cask "virtualbuddy"
-cask "visual-studio-code"
-cask "wechat"
 cask "wetype"
-cask "yaak"
-cask "zed"
-cask "sozercan/repo/kaset"
+cask "darrylmorley/whatcable/whatcable"
+
+# ---- 日常 / 媒体 / 其他 ----
+cask "iina"
+cask "notion"
+cask "prismlauncher"
+cask "slack"
+cask "wechat"
+
+# ---- App Store（需先在 App Store 登录；失败不影响其他步骤）----
 mas "Bob", id: 1630034110
 mas "Dropover", id: 1355679052
 mas "Infuse", id: 1136220934
 mas "Things", id: 904280696
 mas "VidHub", id: 1659622164
-vscode "anthropic.claude-code"
+
 vscode "wiidede.liquid-ray"
-go "golang.org/x/tools/gopls"

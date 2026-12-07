@@ -1,0 +1,4 @@
+# Per-machine overrides. Copy to config.local.toml (gitignored) and edit.
+# Example: skip a tool on this host.
+[settings]
+disable_tools = ["npm:aws-cost-cli"]
