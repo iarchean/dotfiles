@@ -131,7 +131,7 @@ info "完成。可选步骤："
 [ -n "$FISH" ] && [ "${SHELL:-}" != "$FISH" ] && \
   echo "  默认 shell 改 fish:   grep -qx $FISH /etc/shells || echo $FISH | sudo tee -a /etc/shells; chsh -s $FISH"
 if [ "$OS" = Darwin ]; then
-  echo "  恢复 app 偏好:        mackup restore"
+  echo "  恢复 app/系统偏好:    mackup restore && killall cfprefsd   # 然后立刻注销重新登录（系统快捷键、全局偏好才会生效）"
   echo "  macOS 系统偏好:       $DOT/scripts/macos-defaults check / apply   （清单: macos/defaults.txt）"
   echo "  没有 cask 的 app:     见 $DOT/README.md「Manual installs」"
 fi

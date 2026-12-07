@@ -19,7 +19,14 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/iarchean/dotfiles/main/i
 3. `brew bundle` (macOS), `mise install`
 4. links everything in iCloud `dotfiles-sensitive/` (`.ssh`, `.kube`, `.aws`, `.gitconfig`, …) into `~` (macOS)
 
-Then optionally: `mackup restore`, `chsh -s $(which fish)`, `~/dotfiles/scripts/macos-defaults apply`.
+Then optionally: `chsh -s $(which fish)`, `~/dotfiles/scripts/macos-defaults apply`, and
+
+```bash
+mackup restore && killall cfprefsd   # then log out and back in right away
+```
+
+`killall cfprefsd` drops the preferences cache; otherwise the system can write its cached copy back over the
+restored `.GlobalPreferences.plist` / `com.apple.symbolichotkeys.plist`.
 
 ## Daily use
 
@@ -38,7 +45,7 @@ Then optionally: `mackup restore`, `chsh -s $(which fish)`, `~/dotfiles/scripts/
 | CLI tools mise can't do on macOS, GNU base, GUI apps, App Store | Homebrew | `Brewfile` |
 | AI agent CLIs | not installed automatically; install by hand when needed | — |
 | Plain-text config | stow | `home/` |
-| App preferences in `~/Library` | mackup (iCloud) | `home/.config/mackup/mackup.cfg` |
+| App preferences in `~/Library`, global macOS preferences (`NSGlobalDomain`), system shortcuts, Terminal | mackup (iCloud) | `home/.config/mackup/mackup.cfg`; run `mackup backup` on M4 after changing them |
 | Secrets | iCloud Drive `dotfiles-sensitive/`, symlinked by `install.sh` | — |
 | Files apps rewrite themselves (`~/.claude/settings.json`, `opencode.json`, `~/.docker/config.json`, `~/.claude/CLAUDE.md`) | not managed, each machine keeps its own | — |
 
@@ -52,7 +59,8 @@ skips casks marked `auto_updates` (unless `--greedy`).
 
 ### macOS preferences
 
-`macos/defaults.txt` lists `defaults` settings one per line. `scripts/macos-defaults check` shows what differs on
+`macos/defaults.txt` lists `defaults` settings one per line (everything except what mackup syncs: `NSGlobalDomain`,
+system shortcuts, Terminal). `scripts/macos-defaults check` shows what differs on
 this machine, `apply` writes the differences and restarts only the affected apps, and `watch` finds the key behind
 a setting: it snapshots all domains, you change the setting, press Enter, and it prints ready-to-paste lines.
 

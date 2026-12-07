@@ -9,18 +9,13 @@
 # 以 ! 开头的行是普通命令，只在 apply 时执行（check 不检查），如 pmset。
 #
 # 下面以 M4 当前的设置为准；注释掉的是「M4/M2 都还是系统默认、旧脚本里想改」的项，需要就去掉 #。
-
-# ---------- 语言 / 外观 ----------
-NSGlobalDomain  AppleLanguages              array   en-JP zh-Hans-JP ja-JP
-NSGlobalDomain  AppleLocale                 string  en_JP
-NSGlobalDomain  AppleInterfaceStyle         string  Dark
-# NSGlobalDomain  NSNavPanelExpandedStateForSaveMode   bool  true   # 保存对话框默认展开
-# NSGlobalDomain  NSNavPanelExpandedStateForSaveMode2  bool  true
-# NSGlobalDomain  PMPrintingExpandedStateForPrint      bool  true   # 打印对话框默认展开
-# NSGlobalDomain  PMPrintingExpandedStateForPrint2     bool  true
+#
+# 不在这里管、由 mackup 整份同步的（mackup.cfg 里的 macosx / terminal）：
+#   NSGlobalDomain（~/Library/Preferences/.GlobalPreferences.plist：语言、外观、扩展名、弹簧文件夹、键盘重复…）
+#   系统快捷键（com.apple.symbolichotkeys：Spotlight ⌥Space、关掉的截图快捷键…）
+#   Terminal（com.apple.Terminal）
 
 # ---------- 触控板（内置 + 蓝牙两份）----------
-NSGlobalDomain                                       com.apple.trackpad.forceClick                int  1
 com.apple.AppleMultitouchTrackpad                    ActuateDetents                               int  1   # 力度点按 + 触感反馈
 com.apple.AppleMultitouchTrackpad                    ForceSuppressed                              int  0
 com.apple.AppleMultitouchTrackpad                    Clicking                                     int  1   # 轻点来点按
@@ -46,12 +41,6 @@ com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadPinch              
 com.apple.AppleMultitouchTrackpad                    TrackpadRotate                               int  1
 com.apple.driver.AppleBluetoothMultitouch.trackpad   TrackpadRotate                               int  1
 
-# ---------- 键盘 ----------
-# NSGlobalDomain  AppleKeyboardUIMode        int   3       # Tab 能切换对话框里所有控件
-# NSGlobalDomain  ApplePressAndHoldEnabled   bool  false   # 长按重复按键，而不是弹出变音字母
-# NSGlobalDomain  KeyRepeat                  int   2       # 按键重复更快
-# NSGlobalDomain  InitialKeyRepeat           int   15
-
 # ---------- 截图 ----------
 # com.apple.screencapture  location  string  ~/Desktop
 # com.apple.screencapture  type      string  png
@@ -61,9 +50,6 @@ com.apple.finder  ShowExternalHardDrivesOnDesktop  bool    true
 com.apple.finder  ShowHardDrivesOnDesktop          bool    false
 com.apple.finder  ShowMountedServersOnDesktop      bool    true
 com.apple.finder  ShowRemovableMediaOnDesktop      bool    true
-NSGlobalDomain    AppleShowAllExtensions           bool    true
-NSGlobalDomain    com.apple.springing.enabled      bool    true
-NSGlobalDomain    com.apple.springing.delay        float   0.5
 com.apple.finder  FXPreferredViewStyle             string  clmv    # 分栏视图
 com.apple.finder  FXInfoPanesExpanded              dict    MetaData=true OpenWith=true   # 「显示简介」默认展开的栏
 # com.apple.finder  ShowStatusBar                    bool    true
@@ -108,8 +94,6 @@ com.apple.ActivityMonitor  ShowCategory     int     100     # 所有进程
 # com.apple.TextEdit         RichText                   int  0   # 新文稿默认纯文本
 # com.apple.TextEdit         PlainTextEncoding          int  4   # UTF-8
 # com.apple.TextEdit         PlainTextEncodingForWrite  int  4
-# com.apple.Terminal         StringEncodings            array  4
-# com.apple.Terminal         ShowLineMarks              int  0
 
 # ---------- 隐私 / 登录 ----------
 com.apple.AdLib        allowApplePersonalizedAdvertising  bool  false
