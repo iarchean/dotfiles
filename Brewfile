@@ -5,7 +5,6 @@
 tap "darrylmorley/whatcable"
 tap "fluxcd/tap"
 tap "k06a/tap"
-tap "nklmilojevic/sofka"
 tap "rgcr/formulae"
 
 # ---- Bootstrap ----
@@ -39,7 +38,6 @@ brew "woff2"
 brew "k06a/tap/macpow"
 brew "rgcr/formulae/m-cli"
 brew "fluxcd/tap/flux"
-brew "nklmilojevic/sofka/sofka"
 
 # ---- Fonts ----
 cask "font-fira-code"
