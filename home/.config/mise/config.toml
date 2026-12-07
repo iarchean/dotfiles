@@ -3,7 +3,6 @@ idiomatic_version_file_enable_tools = ["node"]
 experimental = true
 
 [tools]
-# AI 相关小工具（AI agent 本身不自动安装，需要时手动装）
 "github:rtk-ai/rtk" = "latest"
 "npm:aws-cost-cli" = "latest"
 
@@ -47,9 +46,8 @@ awscli = "latest"
 "github:derailed/k9s" = "latest"
 "github:jesseduffield/lazydocker" = "latest"
 "github:GoogleContainerTools/skaffold" = "latest"
-"github:kubenetworks/kubevpn" = "latest"
 "aqua:hashicorp/terraform" = "latest"
-btop = { version = "latest", os = ["linux"] }   # macOS 上 mise 没有 btop 构建，走 Brewfile
+btop = { version = "latest", os = ["linux"] }
 flux2 = "latest"
 "github:nklmilojevic/sofka" = "latest"
 
@@ -57,4 +55,4 @@ flux2 = "latest"
 age = "latest"
 fastfetch = "latest"
 yt-dlp = "latest"
-cliamp = { version = "latest", os = ["macos"] }  # Linux 版要 libasound，devtoy 上用不着
+cliamp = { version = "latest", os = ["macos"] }

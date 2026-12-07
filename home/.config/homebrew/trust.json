@@ -1,7 +1,6 @@
 {
   "trustedcasks": [
-    "darrylmorley/whatcable/whatcable",
-    "sozercan/repo/kaset"
+    "darrylmorley/whatcable/whatcable"
   ],
   "trustedformulae": [
     "fluxcd/tap/flux",

@@ -91,7 +91,6 @@ if ! command -v mise >/dev/null 2>&1; then
 fi
 info "mise install"
 mise install --yes || warn "mise install 有失败项，稍后手动 'mise install'"
-bash "$DOT/scripts/fix-mise-npm-postinstall.sh" || true
 
 # ---------- 5. iCloud 敏感配置（macOS） ----------
 # .ssh .kube .aws .gitconfig .netrc … 不进公开 repo，放在 iCloud Drive 的 dotfiles-sensitive/，

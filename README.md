@@ -38,7 +38,7 @@ Then optionally: `mackup restore`, `chsh -s $(which fish)`, `bash ~/dotfiles/.ma
 | CLI tools mise can't do on macOS, GNU base, GUI apps, App Store | Homebrew | `Brewfile` |
 | AI agent CLIs | not installed automatically; install by hand when needed | — |
 | Plain-text config | stow | `home/` |
-| App preferences in `~/Library` | mackup (iCloud) | `home/.config/mackup/mackup.cfg`, `home/.mackup/` |
+| App preferences in `~/Library` | mackup (iCloud) | `home/.config/mackup/mackup.cfg` |
 | Secrets | iCloud Drive `dotfiles-sensitive/`, symlinked by `install.sh` | — |
 | Files apps rewrite themselves (`~/.claude/settings.json`, `opencode.json`, `~/.docker/config.json`, `~/.claude/CLAUDE.md`) | not managed, each machine keeps its own | — |
 
@@ -55,8 +55,7 @@ For mise, put machine-only tools in `~/.config/mise/config.local.toml` (see the 
 
 ### Manual installs
 
-Apps without a Homebrew cask: Rex, FlClash, Khua, Meso, Yosei, MacLive, MediaCenter, Cicada, Tern,
-iina+ (github.com/xjbeta/iina-plus). Xcode: `mas install 497799835`.
+Apps without a Homebrew cask: Rex, FlClash, Khua, Meso, Yosei, MacLive, MediaCenter, Cicada, Tern.
 
 ## Migrating a machine from the old layout
 
@@ -77,6 +76,6 @@ git -C ~/dotfiles diff                         # = what this machine has that th
 home/          mirrors ~ (stow package)
 Brewfile       macOS packages
 install.sh     bootstrap / re-link / install packages
-scripts/       migrate.sh, mise npm postinstall fix, raycast extension
+scripts/       migrate.sh, raycast extension
 .macos         macOS defaults (run manually)
 ```
