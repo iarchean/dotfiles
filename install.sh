@@ -17,9 +17,6 @@ warn() { printf '\033[0;33mWARN:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[0;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -ne 0 ] || die "run as a normal user; the script calls sudo when needed"
-if [ -L "$HOME/.config" ] && [ "$(readlink "$HOME/.config")" = "dotfiles/.config" ]; then
-  die "old layout (~/.config is a link into the repo): run ~/dotfiles/scripts/migrate.sh first"
-fi
 
 # ---------- base tools ----------
 case "$OS" in

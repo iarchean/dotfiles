@@ -1,12 +1,2 @@
 .DS_Store
 node_modules/
-
-# Old layout (whole ~/.config linked into the repo): on machines not yet migrated these hold
-# live app state and credentials. scripts/migrate.sh moves them out.
-/.config/
-/.claude/
-/.mackup/
-/.cursor/
-/.docker/
-/.gitconfig_global
-/.gitignore_global
