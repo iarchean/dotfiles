@@ -4,7 +4,6 @@ experimental = true
 
 [tools]
 # AI 相关小工具（AI agent 本身不自动安装，需要时手动装）
-"github:ogulcancelik/herdr" = "latest"
 "github:rtk-ai/rtk" = "latest"
 "npm:aws-cost-cli" = "latest"
 

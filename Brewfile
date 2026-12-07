@@ -72,8 +72,6 @@ cask "yaak"
 cask "zed"
 
 # ---- AI ----
-cask "claude"
-cask "droid"
 cask "grok-build-app"   # 原 cursor cask 已改名为 grok-build-app
 cask "magpie"
 
