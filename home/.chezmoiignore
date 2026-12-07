@@ -4,5 +4,6 @@
 # macOS-only
 .config/karabiner
 .config/mackup
+.config/rex
 .mackup
 {{- end }}

@@ -1,0 +1,12 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# Rex 的自定义主题存在 macOS prefs 里（不是文件），repo 里的 custom-themes.json 变化时导入一次。
+# custom-themes.json: {{ include "dot_config/rex/themes/custom-themes.json" | sha256sum }}
+# selection.json:     {{ include "dot_config/rex/themes/selection.json" | sha256sum }}
+# 在 Rex 里改了主题后，用 `~/.config/rex/themes/sync.py export` 写回 repo。
+if pgrep -x Rex >/dev/null 2>&1; then
+  echo ">>> Rex 正在运行，跳过主题导入；退出 Rex 后手动: ~/.config/rex/themes/sync.py import"
+  exit 0
+fi
+python3 "$HOME/.config/rex/themes/sync.py" import || echo "WARN: Rex 主题导入失败，稍后手动: ~/.config/rex/themes/sync.py import" >&2
+{{ end -}}
