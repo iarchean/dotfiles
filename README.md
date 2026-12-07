@@ -33,7 +33,7 @@ Optional: `chsh -s $(which fish)`, `bash ~/dotfiles/.macos`.
 |---|---|---|
 | CLI tools (cross-platform) | mise | `home/dot_config/mise/config.toml` |
 | CLI tools mise can't do on macOS, GNU base, GUI apps, App Store | Homebrew | `Brewfile` |
-| AI agent CLIs (claude, pi) | their own installers, self-updating | `home/.chezmoiscripts/run_onchange_after_30-ai-tools.sh.tmpl` |
+| AI agent CLIs (claude, pi, …) | not installed automatically; install by hand when needed | — |
 | Plain-text config (`~/.config/…`, `~/.claude/…`) | chezmoi | `home/` |
 | App preferences that live in `~/Library` | mackup (iCloud) | `home/dot_config/mackup/mackup.cfg`, `home/dot_mackup/` |
 | Secrets (`.ssh`, `.kube`, `.aws`, `.gitconfig`, …) | iCloud Drive, symlinked | `run_after_50-icloud-sensitive-darwin.sh.tmpl` |

@@ -1,8 +1,6 @@
 {
   "trustedcasks": [
     "darrylmorley/whatcable/whatcable",
-    "jarvis322/tap/sysdata",
-    "longbridge/tap/longbridge-terminal",
     "sozercan/repo/kaset"
   ],
   "trustedformulae": [

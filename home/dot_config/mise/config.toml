@@ -3,7 +3,7 @@ idiomatic_version_file_enable_tools = ["node"]
 experimental = true
 
 [tools]
-# AI Agents（claude-code、pi 用官方安装器装并自更新，见 .chezmoiscripts/run_onchange_after_30-ai-tools.sh.tmpl）
+# AI 相关小工具（AI agent 本身不自动安装，需要时手动装）
 "github:ogulcancelik/herdr" = "latest"
 "github:rtk-ai/rtk" = "latest"
 "npm:aws-cost-cli" = "latest"
