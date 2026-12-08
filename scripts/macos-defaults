@@ -212,9 +212,11 @@ def cmd_apply(path):
         if it.domain in RESTART:
             apps = RESTART[it.domain]
             restart.update((apps,) if isinstance(apps, str) else apps)
+    # ! commands can call the repo's other scripts through $DOTFILES_DIR.
+    env = dict(os.environ, DOTFILES_DIR=os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
     for c in cmds:
         print(f"  ! {c}")
-        subprocess.run(c, shell=True)
+        subprocess.run(c, shell=True, env=env)
     for app in sorted(restart):
         subprocess.run(["killall", app], capture_output=True)
     print(f"wrote {len(d)} settings" + (f", restarted {', '.join(sorted(restart))}" if restart else "") + ". Some take effect after logging out.")

@@ -3,7 +3,8 @@
 # Format: [-currentHost] <domain> <key> <type> <value...>   # comment
 #   type: bool | int | float | string | array <values...> | dict <k=v...>
 #   Quote keys or values that contain spaces; ~ in strings expands to $HOME.
-# Lines starting with ! are shell commands, run by apply only (after the settings are written).
+# Lines starting with ! are shell commands, run by apply only (after the settings are written);
+# $DOTFILES_DIR points at this repo.
 #
 # NSGlobalDomain, system shortcuts (com.apple.symbolichotkeys) and Terminal are synced by mackup instead.
 
@@ -47,14 +48,15 @@ com.apple.dock  autohide          bool  false
 com.apple.dock  wvous-br-corner   int   14      # bottom-right hot corner: Quick Note
 
 # ---------- Screenshots ----------
+# Saved to iCloud Drive/Screenshots (synced across Macs), pinned in the Finder sidebar.
 com.apple.screencapture  target                    string  file
 com.apple.screencapture  target-screenshot         string  file
 com.apple.screencapture  target-screenrecording    string  file
-com.apple.screencapture  location                  string  ~/Screenshots
-com.apple.screencapture  location-last             string  ~/Screenshots
-com.apple.screencapture  location-screenshot       string  ~/Screenshots
-com.apple.screencapture  location-screenrecording  string  ~/Screenshots
-! mkdir -p "$HOME/Screenshots" && xattr -w 'com.apple.icon.folder#S' '{"sym":"camera.viewfinder"}' "$HOME/Screenshots" && SetFile -a C "$HOME/Screenshots"
+com.apple.screencapture  location                  string  "~/Library/Mobile Documents/com~apple~CloudDocs/Screenshots"
+com.apple.screencapture  location-last             string  "~/Library/Mobile Documents/com~apple~CloudDocs/Screenshots"
+com.apple.screencapture  location-screenshot       string  "~/Library/Mobile Documents/com~apple~CloudDocs/Screenshots"
+com.apple.screencapture  location-screenrecording  string  "~/Library/Mobile Documents/com~apple~CloudDocs/Screenshots"
+! d="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Screenshots"; mkdir -p "$d" && xattr -w 'com.apple.icon.folder#S' '{"sym":"camera.viewfinder"}' "$d" && SetFile -a C "$d" && "$DOTFILES_DIR/scripts/finder-sidebar" add "$d"
 
 # ---------- Menu bar ----------
 com.apple.menuextra.clock  FlashDateSeparators  bool  true

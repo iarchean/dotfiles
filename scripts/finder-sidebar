@@ -1,0 +1,11 @@
+#!/bin/bash
+# Finder sidebar favorites: finder-sidebar list | add <path>
+# Compiles finder-sidebar.swift once (needs the Xcode Command Line Tools) and caches the binary.
+set -euo pipefail
+src="$(cd "$(dirname "$0")" && pwd)/finder-sidebar.swift"
+bin="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/finder-sidebar"
+if [ ! -x "$bin" ] || [ "$src" -nt "$bin" ]; then
+  mkdir -p "$(dirname "$bin")"
+  swiftc -suppress-warnings -O -o "$bin" "$src"
+fi
+exec "$bin" "$@"
