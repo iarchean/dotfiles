@@ -246,10 +246,18 @@ case "${1:-status}" in
   status|st)
     check_git; check_links; check_brew; check_mise; check_defaults; echo ;;
   sync)
-    OLD="$(g rev-parse HEAD)"
-    check_git
-    commit_local
-    pull
+    if [ -n "${DOT_RESUME_FROM:-}" ]; then
+      OLD="$DOT_RESUME_FROM"   # restarted after the pull below changed dot itself
+    else
+      OLD="$(g rev-parse HEAD)"
+      check_git
+      commit_local
+      pull
+      if ! g diff --quiet "$OLD" HEAD -- home/.local/bin/dot; then
+        note "dot itself was updated; continuing with the new version"
+        DOT_RESUME_FROM="$OLD" exec "$DOT/home/.local/bin/dot" sync
+      fi
+    fi
     push
     apply_incoming
     offer_removals
