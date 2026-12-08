@@ -1,4 +1,11 @@
 # Installed by hand on purpose; dot never offers to remove these.
-claude      # cask
-conductor   # cask
-droid       # cask
+# One name per line, as dot status shows it (App Store apps without the id).
+claude                          # cask
+conductor                       # cask
+droid                           # cask
+Keynote                         # App Store
+Numbers                         # App Store
+Microsoft Word                  # App Store
+Microsoft Excel                 # App Store
+Xcode                           # App Store
+ms-vscode.sublime-keybindings   # Cursor extension

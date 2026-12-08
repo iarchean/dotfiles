@@ -30,7 +30,7 @@ ask() {
 }
 
 # Names in keep.txt are installed by hand on purpose; dot never offers to remove them.
-kept() { [ -f "$DOT/keep.txt" ] && grep -v '^#' "$DOT/keep.txt" | awk '{print $1}' | grep -qxF "$1"; }
+kept() { [ -f "$DOT/keep.txt" ] && sed 's/#.*//; s/[[:space:]]*$//' "$DOT/keep.txt" | grep -qxF "$1"; }
 
 g() { git -C "$DOT" "$@"; }
 
