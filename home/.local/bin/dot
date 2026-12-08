@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+# Keep this machine and the dotfiles repo in step.
+#   dot status   what differs between this machine, the repo and the remote; changes nothing
+#   dot sync     commit local changes, pull, push, install what's new, offer to remove what's gone
+# Runs on macOS (bash 3.2) and Linux; the brew and macOS-defaults steps are skipped where they don't apply.
+set -uo pipefail
+
+DOT="${DOTFILES:-$HOME/dotfiles}"
+OS="$(uname -s)"
+export HOMEBREW_BUNDLE_FILE="$DOT/Brewfile"
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"   # brew reads trust.json from here
+export PATH="$HOME/.local/bin:$PATH"
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
+
+if [ -t 1 ]; then B=$'\033[1m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; D=$'\033[2m'; N=$'\033[0m'; else B= G= Y= R= D= N=; fi
+hdr()  { printf '\n%s%s%s\n' "$B" "$*" "$N"; }
+ok()   { printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
+note() { printf '  %s•%s %s\n' "$Y" "$N" "$*"; }
+err()  { printf '  %s✗ %s%s\n' "$R" "$*" "$N" >&2; }
+list() { sed 's/^/      /'; }
+die()  { err "$*"; exit 1; }
+has()  { command -v "$1" >/dev/null 2>&1; }
+
+# ask "question" y|n -> 0 for yes. Without a terminal every question is answered with no.
+ask() {
+  [ -t 0 ] || return 1
+  local a hint="y/N"; [ "$2" = y ] && hint="Y/n"
+  read -r -p "  $1 [$hint] " a
+  a="${a:-$2}"; case "$a" in [Yy]*) return 0 ;; *) return 1 ;; esac
+}
+
+# Names in keep.txt are installed by hand on purpose; dot never offers to remove them.
+kept() { [ -f "$DOT/keep.txt" ] && grep -v '^#' "$DOT/keep.txt" | awk '{print $1}' | grep -qxF "$1"; }
+
+g() { git -C "$DOT" "$@"; }
+
+# ---------- checks (print, return the findings in globals) ----------
+
+check_git() {
+  hdr "git"
+  g fetch -q 2>/dev/null || note "fetch failed (offline?); comparing with the last fetched state"
+  DIRTY="$(g status --porcelain)"
+  set -- $(g rev-list --left-right --count 'HEAD...@{u}' 2>/dev/null || echo "0 0")
+  AHEAD=$1 BEHIND=$2
+  if [ -n "$DIRTY" ]; then note "local changes:"; g status --short | list; else ok "no local changes"; fi
+  [ "$AHEAD" -gt 0 ]  && note "$AHEAD commit(s) not pushed"
+  [ "$BEHIND" -gt 0 ] && { note "$BEHIND commit(s) to pull:"; g log --oneline 'HEAD..@{u}' | list; }
+  [ "$AHEAD" -eq 0 ] && [ "$BEHIND" -eq 0 ] && ok "in step with $(g rev-parse --abbrev-ref '@{u}')"
+}
+
+check_links() {
+  hdr "links"
+  local out; out="$(stow -n -v --no-folding -d "$DOT" -t "$HOME" home 2>&1 | grep -v '^WARNING: in simulation')"
+  if echo "$out" | grep -q '^LINK'; then
+    NEED_LINK=1; note "not linked yet:"; echo "$out" | sed -n 's/^LINK: \([^ ]*\).*/\1/p' | list
+  else NEED_LINK=0; fi
+  if echo "$out" | grep -qiE 'conflict|cannot stow|existing target'; then
+    err "stow conflicts (a real file is in the way):"; echo "$out" | grep -iE 'existing target|cannot stow' | list
+  fi
+  [ "$NEED_LINK" = 0 ] && ! echo "$out" | grep -qi conflict && ok "all files linked"
+}
+
+# brew bundle cleanup's preview -> "kind<TAB>entry" lines.
+parse_cleanup() {
+  local kind= line
+  while IFS= read -r line; do
+    case "$line" in
+      "Would uninstall casks:") kind=cask ;;
+      "Would uninstall formulae:") kind=formula ;;
+      "Would untap:") kind=tap ;;
+      "Would uninstall Mac App Store apps:") kind=mas ;;
+      "Would uninstall VSCode extensions:"|"Would uninstall vscode extensions:") kind=vscode ;;
+      Would*|Run*) kind= ;;
+      *) if [ -n "$kind" ] && [ -n "$line" ]; then printf '%s\t%s\n' "$kind" "$line"; fi ;;
+    esac
+  done
+}
+
+# Drop keep.txt entries and formulae that something installed depends on.
+filter_extra() {
+  local kind line name
+  while IFS=$'\t' read -r kind line; do
+    name="${line%% (*}"
+    kept "$name" && continue
+    if [ "$kind" = formula ] && [ -n "$(brew uses --installed "$name" 2>/dev/null)" ]; then continue; fi
+    printf '%s\t%s\n' "$kind" "$line"
+  done
+}
+
+check_brew() {
+  BREW_MISSING= BREW_EXTRA=
+  [ "$OS" = Darwin ] && has brew || return 0
+  hdr "brew"
+  BREW_MISSING="$(brew bundle check --verbose --no-upgrade 2>/dev/null | sed -n 's/^→ \(.*\) needs to be installed.*/\1/p')"
+  if [ -n "$BREW_MISSING" ]; then note "in Brewfile, not installed:"; echo "$BREW_MISSING" | list; else ok "everything in Brewfile is installed"; fi
+
+  BREW_EXTRA="$(brew bundle cleanup 2>/dev/null | parse_cleanup | filter_extra)"
+  if [ -n "$BREW_EXTRA" ]; then note "installed, not in Brewfile (removed elsewhere, or add it with brew bundle add):"; echo "$BREW_EXTRA" | awk -F'\t' '{printf "%-8s %s\n", $1, $2}' | list
+  else ok "nothing extra"; fi
+}
+
+check_mise() {
+  MISE_MISSING= MISE_OLD= MISE_ORPHAN=
+  has mise || return 0
+  hdr "mise"
+  MISE_MISSING="$(cd "$HOME" && mise ls --missing 2>/dev/null | awk '{print $1"@"$2}')"
+  # prunable = installed but no config asks for that version: either an old version of a configured
+  # tool (safe to drop) or a tool nothing configures any more (its command no longer works anyway).
+  local prunable current t
+  prunable="$(cd "$HOME" && mise prune --tools --dry-run 2>&1 | sed -n 's/^mise \([^ ]*\) is prunable.*/\1/p')"
+  current="$(cd "$HOME" && mise ls --current 2>/dev/null | awk '{print $1}' | sort -u)"
+  for t in $prunable; do
+    if echo "$current" | grep -qxF "${t%@*}"; then MISE_OLD="$MISE_OLD $t"; else MISE_ORPHAN="$MISE_ORPHAN $t"; fi
+  done
+  if [ -n "$MISE_MISSING" ]; then note "configured, not installed:"; echo "$MISE_MISSING" | list; else ok "all tools installed"; fi
+  [ -n "$MISE_OLD" ] && note "$(echo $MISE_OLD | wc -w | tr -d ' ') old version(s) of configured tools"
+  if [ -n "$MISE_ORPHAN" ]; then note "installed, but no config uses them (removed elsewhere, or mise use -g to keep):"; printf '%s\n' $MISE_ORPHAN | list; fi
+}
+
+check_defaults() {
+  DEFAULTS_DRIFT=0
+  [ "$OS" = Darwin ] && [ -x "$DOT/scripts/macos-defaults" ] || return 0
+  hdr "macOS defaults"
+  local out; out="$("$DOT/scripts/macos-defaults" check 2>&1)" || DEFAULTS_DRIFT=1
+  if [ "$DEFAULTS_DRIFT" = 1 ]; then note "differ from macos/defaults.txt:"; echo "$out" | grep -v 'settings differ' | sed 's/^  //' | list
+  else ok "match macos/defaults.txt"; fi
+}
+
+# ---------- actions ----------
+
+# Fails (non-zero) when gitleaks finds something. $1: git log range, or "staged".
+scan_secrets() {
+  if ! has gitleaks; then
+    note "gitleaks isn't installed (mise install), so nothing was scanned for secrets"
+    ask "continue anyway? the repo is public" n
+    return
+  fi
+  if [ "$1" = staged ]; then gitleaks git --staged --redact -v --no-banner -l warn "$DOT"
+  else gitleaks git --log-opts="$1" --redact -v --no-banner -l warn "$DOT"; fi
+}
+
+commit_local() {
+  [ -n "$DIRTY" ] || return 0
+  hdr "commit"
+  while :; do
+    [ -t 0 ] || { note "no terminal; leaving local changes uncommitted"; return 0; }
+    read -r -p "  [c]ommit all, show [d]iff, [s]kip, [q]uit? " a
+    case "$a" in
+      c|C) break ;;
+      d|D) g -c color.ui=always diff HEAD; g ls-files --others --exclude-standard | sed 's/^/  new file: /' ;;
+      s|S) note "skipped; local changes stay uncommitted (pull still works, they're stashed around it)"; return 0 ;;
+      q|Q) exit 0 ;;
+    esac
+  done
+  g add -A
+  if ! scan_secrets staged; then g reset -q; die "possible secret in the changes; nothing committed. Fix it, then run dot sync again"; fi
+  local files def msg
+  files="$(g diff --cached --name-only | sed 's|^home/||' | head -3 | paste -sd, - | sed 's/,/, /g')"
+  [ "$(g diff --cached --name-only | wc -l)" -gt 3 ] && files="$files, ..."
+  def="sync($(hostname -s)): $files"
+  read -r -p "  message [$def]: " msg
+  g commit -q -m "${msg:-$def}" && ok "committed: $(g log -1 --format=%s)"
+}
+
+pull() {
+  [ "$BEHIND" -gt 0 ] || return 0
+  hdr "pull"
+  g pull -q --rebase --autostash || die "pull failed. Resolve it in $DOT (git status), then run dot sync again"
+  g log --oneline "$OLD..HEAD" | list
+}
+
+push() {
+  set -- $(g rev-list --left-right --count 'HEAD...@{u}' 2>/dev/null || echo "0 0")
+  [ "$1" -gt 0 ] || return 0
+  hdr "push"
+  scan_secrets '@{u}..HEAD' || die "possible secret in an unpushed commit; nothing pushed"
+  g push -q && ok "pushed $1 commit(s)"
+}
+
+apply_incoming() {
+  local new; new="$(g rev-parse HEAD)"
+  hdr "install"
+  # Links to files the pull deleted from home/ would be left dangling.
+  if [ "$OLD" != "$new" ]; then
+    g diff --name-only --diff-filter=D "$OLD" "$new" -- home/ | while read -r f; do
+      t="$HOME/${f#home/}"
+      [ -L "$t" ] && [ ! -e "$t" ] && rm "$t" && ok "removed dangling link ~/${f#home/}"
+    done
+  fi
+  stow --no-folding --restow -d "$DOT" -t "$HOME" home 2>&1 | grep -v '^$' | list
+  ok "links up to date"
+  if [ "$OS" = Darwin ] && has brew && ! brew bundle check --no-upgrade >/dev/null 2>&1; then
+    brew bundle install --no-upgrade || err "brew bundle had failures"
+  fi
+  if has mise && [ -n "$(cd "$HOME" && mise ls --missing 2>/dev/null)" ]; then
+    (cd "$HOME" && mise install --yes) || err "mise install had failures"
+  fi
+  ok "packages up to date"
+}
+
+offer_removals() {
+  check_brew >/dev/null; check_mise >/dev/null
+  if [ -n "$BREW_EXTRA" ]; then
+    hdr "installed here, not in Brewfile"
+    echo "$BREW_EXTRA" | awk -F'\t' '{printf "%-8s %s\n", $1, $2}' | list
+    note "keep one: add it (brew bundle add ...) or list it in keep.txt"
+    if ask "uninstall these?" n; then
+      echo "$BREW_EXTRA" | while IFS=$'\t' read -r kind line; do
+        name="${line%% (*}"
+        case "$kind" in
+          cask)    brew uninstall --cask "$name" ;;
+          formula) brew uninstall "$name" ;;
+          tap)     brew untap "$name" ;;
+          mas)     id="${line##*(}"; err "App Store apps need sudo: sudo mas uninstall ${id%)}  # $name" ;;
+          vscode)  err "remove the extension in the editor: $name" ;;
+        esac
+      done
+      brew autoremove -q 2>/dev/null
+    fi
+  fi
+  if [ -n "$MISE_OLD" ]; then
+    (cd "$HOME" && mise uninstall $MISE_OLD >/dev/null 2>&1) && ok "removed $(echo $MISE_OLD | wc -w | tr -d ' ') old tool version(s)"
+  fi
+  if [ -n "$MISE_ORPHAN" ]; then
+    hdr "mise: installed, no config uses them"
+    printf '%s\n' $MISE_ORPHAN | list
+    note "keep one: mise use -g <tool> (or config.local.toml for this machine only)"
+    ask "uninstall these?" n && (cd "$HOME" && mise uninstall $MISE_ORPHAN) && ok "uninstalled"
+  fi
+}
+
+offer_defaults() {
+  check_defaults >/dev/null
+  [ "$DEFAULTS_DRIFT" = 1 ] || return 0
+  hdr "macOS defaults"
+  "$DOT/scripts/macos-defaults" check | list
+  note "to keep a local change instead, update macos/defaults.txt"
+  ask "apply macos/defaults.txt?" y && "$DOT/scripts/macos-defaults" apply
+}
+
+# ---------- commands ----------
+
+[ -d "$DOT/.git" ] || die "$DOT isn't a git checkout"
+
+case "${1:-status}" in
+  status|st)
+    check_git; check_links; check_brew; check_mise; check_defaults; echo ;;
+  sync)
+    OLD="$(g rev-parse HEAD)"
+    check_git
+    commit_local
+    pull
+    push
+    apply_incoming
+    offer_removals
+    offer_defaults
+    hdr "done"; echo ;;
+  -h|--help|help)
+    sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command: $1 (status | sync)" ;;
+esac

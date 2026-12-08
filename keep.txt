@@ -1,0 +1,4 @@
+# Installed by hand on purpose; dot never offers to remove these.
+claude      # cask
+conductor   # cask
+droid       # cask

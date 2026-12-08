@@ -24,6 +24,7 @@ rust = "latest"
 # Develop tools
 uv = "latest"
 direnv = "latest"
+gitleaks = "latest"
 "pipx:osxphotos" = { version = "latest", os = ["macos"] }
 yq = "latest"
 jq = "latest"
