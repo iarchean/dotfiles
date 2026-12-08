@@ -20,7 +20,7 @@ RESTART = {
     "com.apple.dock": "Dock",
     "com.apple.finder": "Finder",
     "com.apple.desktopservices": "Finder",
-    "com.apple.screencapture": "SystemUIServer",
+    "com.apple.screencapture": ("SystemUIServer", "screencaptureui"),
     "com.apple.menuextra.clock": "ControlCenter",
     "com.apple.controlcenter": "ControlCenter",
     "com.apple.Siri": "SystemUIServer",
@@ -210,7 +210,8 @@ def cmd_apply(path):
         if r.returncode != 0:
             print(f"    WARN: {r.stderr.strip()}", file=sys.stderr)
         if it.domain in RESTART:
-            restart.add(RESTART[it.domain])
+            apps = RESTART[it.domain]
+            restart.update((apps,) if isinstance(apps, str) else apps)
     for c in cmds:
         print(f"  ! {c}")
         subprocess.run(c, shell=True)
