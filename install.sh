@@ -91,6 +91,13 @@ mise install --yes || warn "mise install had failures; re-run: mise install"
 # ---------- secrets (macOS) ----------
 # Everything in iCloud Drive dotfiles-sensitive/ (.ssh, .kube, .aws, .gitconfig, ...) is linked into ~.
 if [ "$OS" = Darwin ]; then
+  ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
+  # Keep Downloaded (what Finder sets), so links and mackup never hit an evicted placeholder.
+  for d in dotfiles-sensitive Mackup; do
+    [ -d "$ICLOUD/$d" ] || continue
+    xattr -w 'com.apple.fileprovider.pinned#PX' 1 "$ICLOUD/$d"
+    brctl download "$ICLOUD/$d" >/dev/null 2>&1 || true
+  done
   SRC_REL="Library/Mobile Documents/com~apple~CloudDocs/dotfiles-sensitive"
   if [ -d "$HOME/$SRC_REL" ]; then
     ts=$(date +%Y%m%d-%H%M%S)
