@@ -38,6 +38,12 @@
 /magpie/
 /mole/
 /raycast/
+/amp/
+/codex/
+/ku/
+/sofka/.plugin-install.lock
+/sofka/plugins/
+/swiftpm/
 
 # ---------- rewritten by the app itself ----------
 /opencode/
@@ -46,6 +52,8 @@
 
 # ---------- machine-specific ----------
 /systemd/
+/rex/plugins/
+/rex/ssh_config
 
 # ---------- generated inside tracked directories ----------
 /fish/fish_variables
