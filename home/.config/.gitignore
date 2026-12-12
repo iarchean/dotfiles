@@ -12,6 +12,18 @@
 /sofka/clusters/
 /sops/
 /unifi/
+# devtoy (Linux has no iCloud dotfiles-sensitive/, so these stay local there)
+/antigravity/
+/backlog/
+/bark/
+/claude-slack-status/
+/falcon/
+/godaddy/
+/jamf/
+/keisei-sr/
+/slackwatch/
+# M2: moved to iCloud dotfiles-sensitive/ (dot add sensitive)
+/devin
 
 # ---------- app state and caches ----------
 /.copilot/
@@ -32,6 +44,9 @@
 /zed/conversations/
 /zed/prompts/
 
+# ---------- machine-specific ----------
+/systemd/
+
 # ---------- generated inside tracked directories ----------
 /fish/fish_variables
 /fish/completions/docker.fish
@@ -43,3 +58,4 @@
 /mise/config.local.toml
 /tmux/plugins/
 /zsh/.zcompdump*
+/btop

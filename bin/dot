@@ -6,7 +6,7 @@
 #   dot link                   (re)create the links from home/ into ~, and from iCloud dotfiles-sensitive/
 #
 #   dot add config <path>      track a file or directory under ~/.config (staged; dot sync commits it)
-#   dot rm config <path>       stop tracking it and ignore it; the file stays
+#   dot rm config <path>       stop tracking it and ignore it; the file stays here and on the other machines
 #   dot ignore <path>          never show it as undecided again (.gitignore)
 #   dot add sensitive <path>   move it to iCloud dotfiles-sensitive/ and link it back      (macOS)
 #   dot rm sensitive <path>    bring it back as a local file
@@ -301,11 +301,35 @@ protect_local_files() {
   done
 }
 
+# A file another machine stopped tracking (dot rm config) would be deleted here by the pull, since the
+# live config is the working tree. Keep this machine's copy: it stays as a local, unsynced file.
+keep_untracked_upstream() {
+  KEEP_DIR="$(mktemp -d)"
+  local f
+  g diff --name-only --diff-filter=D HEAD '@{u}' | while IFS= read -r f; do
+    [ -f "$DOT/$f" ] || continue
+    mkdir -p "$KEEP_DIR/$(dirname "$f")" && cp -p "$DOT/$f" "$KEEP_DIR/$f"
+    g checkout -q -- "$f" 2>/dev/null   # a local edit would make the pull conflict; the copy above has it
+  done
+}
+restore_untracked_upstream() {
+  local f
+  (cd "$KEEP_DIR" && find . -type f) | while IFS= read -r f; do
+    f="${f#./}"
+    [ -e "$DOT/$f" ] && continue
+    mkdir -p "$DOT/$(dirname "$f")" && cp -p "$KEEP_DIR/$f" "$DOT/$f" \
+      && note "$(echo "$f" | pretty) is no longer synced; kept this machine's copy"
+  done
+  rm -rf "$KEEP_DIR"
+}
+
 pull() {
   [ "$BEHIND" -gt 0 ] || return 0
   hdr "pull"
   protect_local_files
-  g pull -q --rebase --autostash || die "pull failed. Resolve it in $DOT (git status), then run dot sync again"
+  keep_untracked_upstream
+  g pull -q --rebase --autostash || { restore_untracked_upstream; die "pull failed. Resolve it in $DOT (git status), then run dot sync again"; }
+  restore_untracked_upstream
   g log --oneline "$OLD..HEAD" | list
 }
 
@@ -428,7 +452,7 @@ rm_config() {
     rel="$(repo_rel "$p")" || exit 1
     g rm -r -q --cached -- "$rel" || die "$p isn't tracked"
     ignore_path "$rel" quiet
-    ok "stopped tracking $(echo "$rel" | pretty); the file stays here. Other machines lose it at their next dot sync"
+    ok "stopped tracking $(echo "$rel" | pretty); it stays here, and other machines keep their copy at their next dot sync"
   done
 }
 
