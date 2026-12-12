@@ -159,7 +159,8 @@ def same(item, cur):
         return cur is not None and bool(cur) == want and not isinstance(cur, str)
     if item.typ == "float":
         try:
-            return abs(float(cur) - want) < 1e-9
+            # defaults write -float keeps single precision
+            return abs(float(cur) - want) <= 1e-6 * max(1.0, abs(want))
         except (TypeError, ValueError):
             return False
     if item.typ == "int":

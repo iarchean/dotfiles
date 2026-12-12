@@ -1,10 +1,8 @@
 {
   "trustedcasks": [
-    "darrylmorley/whatcable/whatcable",
-    "mobrava/tap/clipbara"
+    "darrylmorley/whatcable/whatcable"
   ],
   "trustedformulae": [
-    "deepanshumishraa/tap/leaf",
     "fluxcd/tap/flux",
     "k06a/tap/macpow",
     "mattt/tap/mdexclude",
