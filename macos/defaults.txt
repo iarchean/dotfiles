@@ -98,3 +98,61 @@ com.yuzeguitar.Deck                                  staysActiveInBackground    
 com.yuzeguitar.Deck                                  ocrRecognitionLevel                          string fast
 com.yuzeguitar.Deck                                  lanSharingEnabled                            bool   true
 com.yuzeguitar.Deck                                  iosSyncEnabled                               bool   true
+
+# ---------- Rex (terminal) appearance ----------
+# Only appearance: the plist also holds this Mac's tailnet hostname and session state. Custom themes are not here.
+com.superlogical.rex                                 Workspace.activePaneBorderColor                    string accent
+com.superlogical.rex                                 Workspace.activePaneBorderOpacity                  float  0.3288258272058824
+com.superlogical.rex                                 Workspace.activityGrouping                         string priority
+com.superlogical.rex                                 Workspace.animationStyle                           string natural
+com.superlogical.rex                                 Workspace.appIcon                                  string default
+com.superlogical.rex                                 Workspace.appIconVisibility                        string dockOnly
+com.superlogical.rex                                 Workspace.balancesSplitsOnCreation                 bool   true
+com.superlogical.rex                                 Workspace.cursorShader                             string warp
+com.superlogical.rex                                 Workspace.cursorShadersEnabled                     bool   false
+com.superlogical.rex                                 Workspace.darkThemeID                              string merino-dark
+com.superlogical.rex                                 Workspace.darkUsesExtendedThemePalette             bool   true
+com.superlogical.rex                                 Workspace.experiments.isAdvancedAppearanceEnabled  bool   true
+com.superlogical.rex                                 Workspace.experiments.reflectsHighlightedEdges     bool   true
+com.superlogical.rex                                 Workspace.experiments.terminalGridAnchor           string top
+com.superlogical.rex                                 Workspace.experiments.usesNewQuickSwitcher         bool   false
+com.superlogical.rex                                 Workspace.focusFollowsMouse                        bool   false
+com.superlogical.rex                                 Workspace.inactivePaneFadeMode                     string both
+com.superlogical.rex                                 Workspace.interfaceStyle                           string blendTheme
+com.superlogical.rex                                 Workspace.lightThemeID                             string merino-light
+com.superlogical.rex                                 Workspace.notificationPosition                     string top-right
+com.superlogical.rex                                 Workspace.paneDensity                              string comfortable
+com.superlogical.rex                                 Workspace.paneHeaderVisibility                     string always
+com.superlogical.rex                                 Workspace.prefersSampledPaneRim                    bool   false
+com.superlogical.rex                                 Workspace.programActivityStatusPreferences         data   '{"working":{"badgesDockIcon":false,"isEnabled":true,"playsSound":false,"showsInTabs":true,"showsNotification":false,"sound":"loading"}}'
+com.superlogical.rex                                 Workspace.shellIconTheme                           string themedAlt
+com.superlogical.rex                                 Workspace.showsActivePaneBorder                    bool   true
+com.superlogical.rex                                 Workspace.showsPaneHeaders                         bool   true
+com.superlogical.rex                                 Workspace.showsSpecularHighlights                  bool   false
+com.superlogical.rex                                 Workspace.sidebarPosition                          string left
+com.superlogical.rex                                 Workspace.sidebarShowsActivity                     bool   false
+com.superlogical.rex                                 Workspace.tabBarEdge                               string top
+com.superlogical.rex                                 Workspace.tabIconColorMode                         string always
+com.superlogical.rex                                 Workspace.tabIconCount                             int    3
+com.superlogical.rex                                 Workspace.tabIconTintMode                          string off
+com.superlogical.rex                                 Workspace.tabStyle                                 string horizontal
+com.superlogical.rex                                 Workspace.tabsFillAvailableSpace                   bool   false
+com.superlogical.rex                                 Workspace.terminalCellHeightPercent                float  0.0
+com.superlogical.rex                                 Workspace.terminalCharacterSpacing                 string 0
+com.superlogical.rex                                 Workspace.terminalCopyOnSelect                     bool   true
+com.superlogical.rex                                 Workspace.terminalCursorStyleForced                bool   true
+com.superlogical.rex                                 Workspace.terminalFallbackFontNames                array  'Berkeley Mono Variable'
+com.superlogical.rex                                 Workspace.terminalFontName                         string 'Maple Mono NF CN'
+com.superlogical.rex                                 Workspace.terminalFontSmoothing                    bool   false
+com.superlogical.rex                                 Workspace.terminalPaddingColor                     string extend
+com.superlogical.rex                                 Workspace.terminalSelectionForeground              string theme
+com.superlogical.rex                                 Workspace.terminalSmoothScrolling                  bool   false
+com.superlogical.rex                                 Workspace.terminalUseThemePalette                  bool   false
+com.superlogical.rex                                 Workspace.terminalUsesDisplayP3                    bool   true
+com.superlogical.rex                                 Workspace.tintsPanesWithProgramBackground          bool   true
+com.superlogical.rex                                 Workspace.toolbarBehavior                          string alwaysShow
+com.superlogical.rex                                 Workspace.usesAdvancedCustomization                bool   false
+com.superlogical.rex                                 Workspace.usesPaneGlass                            bool   false
+com.superlogical.rex                                 Workspace.usesStandardInactiveWindowPaneStyles     bool   true
+com.superlogical.rex                                 Workspace.windowBrightnessPercent                  int    0
+com.superlogical.rex                                 Workspace.windowTransparencyPercent                int    15
