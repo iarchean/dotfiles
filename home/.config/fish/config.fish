@@ -23,3 +23,13 @@ end
 source ~/.orbstack/shell/init2.fish 2>/dev/null || :
 set -l orb_comp /Applications/OrbStack.app/Contents/Resources/completions/fish
 test -d $orb_comp; and set -ga fish_complete_path $orb_comp
+
+# >>> magpie agy >>>
+function agy
+    if test -x '/Applications/magpie.app/Contents/MacOS/magpie'
+        '/Applications/magpie.app/Contents/MacOS/magpie' agy run $argv
+    else
+        command agy $argv
+    end
+end
+# <<< magpie agy <<<

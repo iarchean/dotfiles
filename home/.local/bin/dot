@@ -29,7 +29,7 @@ ask() {
   a="${a:-$2}"; case "$a" in [Yy]*) return 0 ;; *) return 1 ;; esac
 }
 
-# Names in keep.txt are installed by hand on purpose; dot never offers to remove them.
+# keep.txt: packages installed by hand on purpose and ~/.config entries that are app state; dot leaves them alone.
 kept() { [ -f "$DOT/keep.txt" ] && sed 's/#.*//; s/[[:space:]]*$//' "$DOT/keep.txt" | grep -qxF "$1"; }
 
 g() { git -C "$DOT" "$@"; }
@@ -58,6 +58,24 @@ check_links() {
     err "stow conflicts (a real file is in the way):"; echo "$out" | grep -iE 'existing target|cannot stow' | list
   fi
   [ "$NEED_LINK" = 0 ] && ! echo "$out" | grep -qi conflict && ok "all files linked"
+}
+
+# Top-level entries in ~/.config that the repo doesn't track. Each is either worth tracking
+# (move it into home/.config), app state to leave alone (list it in keep.txt), or a leftover to delete.
+check_untracked() {
+  hdr "~/.config, not in the repo"
+  local e name n found=0
+  for e in "$HOME/.config"/* "$HOME/.config"/.[!.]*; do
+    [ -e "$e" ] || [ -L "$e" ] || continue
+    name="${e##*/}"; n=".config/$name"
+    [ "$name" = .DS_Store ] && continue
+    [ -e "$DOT/home/$n" ] && continue
+    kept "$n" && continue
+    [ $found = 0 ] && note "track it (move into home/.config), list it in keep.txt, or delete it:"
+    found=1
+    printf '%-40s %6s  %s\n' "$n$([ -d "$e" ] && echo /)" "$(du -sh "$e" 2>/dev/null | cut -f1)" "$(date -r "$e" +%F 2>/dev/null)" | list
+  done
+  [ $found = 0 ] && ok "nothing untracked"
 }
 
 # brew bundle cleanup's preview -> "kind<TAB>entry" lines.
@@ -244,7 +262,7 @@ offer_defaults() {
 
 case "${1:-status}" in
   status|st)
-    check_git; check_links; check_brew; check_mise; check_defaults; echo ;;
+    check_git; check_links; check_untracked; check_brew; check_mise; check_defaults; echo ;;
   sync)
     if [ -n "${DOT_RESUME_FROM:-}" ]; then
       OLD="$DOT_RESUME_FROM"   # restarted after the pull below changed dot itself
