@@ -1,0 +1,9 @@
+#!/bin/sh
+# The repo is public and ~/.config lives in it: scan what's about to be committed.
+PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:$PATH"
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks isn't installed (mise install). Commit refused; override with git commit --no-verify" >&2
+  exit 1
+fi
+gitleaks git --staged --redact -v --no-banner -l warn . || {
+  echo "pre-commit: possible secret in the staged changes; nothing committed" >&2; exit 1; }

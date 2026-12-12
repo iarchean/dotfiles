@@ -1,0 +1,45 @@
+# ~/.config is this directory, so apps write their state here too. Whatever is neither tracked nor
+# listed below shows up as "undecided" in dot status: dot add config <path>, or dot ignore <path>.
+
+# ---------- credentials and tokens: never track ----------
+/.cf/
+/.wrangler/
+/cloudflare/
+/gcloud/
+/gcloud-personal/
+/gh/hosts.yml
+/monid/
+/sofka/clusters/
+/sops/
+/unifi/
+
+# ---------- app state and caches ----------
+/.copilot/
+/alma/
+/com.strapi/
+/configstore/
+/croc/
+/cursor/statsig-cache.json
+/go/
+/helm/
+/homebrew/trust.json.lock
+/magpie/
+/mole/
+/raycast/
+
+# ---------- rewritten by the app itself ----------
+/opencode/
+/zed/conversations/
+/zed/prompts/
+
+# ---------- generated inside tracked directories ----------
+/fish/fish_variables
+/fish/completions/docker.fish
+/fish/completions/opencli.fish
+/fish/completions/orbctl.fish
+/fish/completions/pack.fish
+/fish/completions/sops.fish
+/ghostty/ghostty-shaders/
+/mise/config.local.toml
+/tmux/plugins/
+/zsh/.zcompdump*

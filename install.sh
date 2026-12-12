@@ -35,7 +35,7 @@ Darwin)
   ;;
 Linux)
   command -v apt-get >/dev/null 2>&1 || die "only Debian/Ubuntu are supported"
-  PKGS="git curl unzip stow tmux zsh build-essential python3 fish"
+  PKGS="git curl unzip rsync stow tmux zsh build-essential python3 fish"
   if grep -qi '^ID=ubuntu' /etc/os-release && ! apt-cache policy fish 2>/dev/null | grep -q fish-shell; then
     info "adding the fish 4 PPA"
     sudo apt-get update -qq
@@ -57,20 +57,15 @@ fi
 cd "$DOT"
 
 # ---------- link ----------
-# --no-folding links individual files, so whatever apps write next to their config stays out of the repo.
-info "stow home -> ~"
 # A fresh Ubuntu ships skeleton dotfiles; move them aside if untouched.
 for f in .bashrc .zshenv; do
   if [ -f "$HOME/$f" ] && [ ! -L "$HOME/$f" ] && [ -f "/etc/skel/$f" ] && cmp -s "$HOME/$f" "/etc/skel/$f"; then
     mv "$HOME/$f" "$HOME/$f.skel"
   fi
 done
-if ! stow --no-folding --restow --dir="$DOT" --target="$HOME" home 2>/tmp/dotfiles-stow.$$; then
-  cat /tmp/dotfiles-stow.$$ >&2; rm -f /tmp/dotfiles-stow.$$
-  die "the files above already exist in ~ and aren't links. Either move them away and re-run, or
-  stow --no-folding --adopt -d $DOT -t ~ home   # take the local versions, then review with git diff"
-fi
-rm -f /tmp/dotfiles-stow.$$
+# Every top-level entry of home/ becomes one link in ~ (so ~/.config is the repo's home/.config),
+# and iCloud dotfiles-sensitive/ (.ssh, .kube, .aws, .gitconfig, ...) is linked into ~ on macOS.
+"$DOT/bin/dot" link || die "linking failed; fix what's reported above and run this again"
 
 # ---------- packages ----------
 if [ "$OS" = Darwin ]; then
@@ -88,37 +83,6 @@ fi
 info "mise install"
 mise install --yes || warn "mise install had failures; re-run: mise install"
 
-# ---------- secrets (macOS) ----------
-# Everything in iCloud Drive dotfiles-sensitive/ (.ssh, .kube, .aws, .gitconfig, ...) is linked into ~.
-if [ "$OS" = Darwin ]; then
-  ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
-  # Keep Downloaded (what Finder sets), so links and mackup never hit an evicted placeholder.
-  for d in dotfiles-sensitive Mackup; do
-    [ -d "$ICLOUD/$d" ] || continue
-    xattr -w 'com.apple.fileprovider.pinned#PX' 1 "$ICLOUD/$d"
-    brctl download "$ICLOUD/$d" >/dev/null 2>&1 || true
-  done
-  SRC_REL="Library/Mobile Documents/com~apple~CloudDocs/dotfiles-sensitive"
-  if [ -d "$HOME/$SRC_REL" ]; then
-    ts=$(date +%Y%m%d-%H%M%S)
-    for src in "$HOME/$SRC_REL"/.[!.]* "$HOME/$SRC_REL"/*; do
-      [ -e "$src" ] || continue
-      name=$(basename "$src")
-      case "$name" in .DS_Store|.stowrc|.stow-local-ignore|Developer|*.icloud|.zshrc|.bashrc) continue ;; esac
-      dst="$HOME/$name"
-      [ -L "$dst" ] && [ "$(readlink "$dst")" = "$SRC_REL/$name" ] && continue
-      if [ -e "$dst" ] || [ -L "$dst" ]; then
-        info "~/$name exists, moving it to ~/$name.pre-icloud-$ts"
-        mv "$dst" "$dst.pre-icloud-$ts"
-      fi
-      info "link ~/$name -> iCloud/dotfiles-sensitive/$name"
-      ln -s "$SRC_REL/$name" "$dst"
-    done
-  else
-    warn "iCloud dotfiles-sensitive/ isn't there yet (not signed in or still syncing); re-run once it is"
-  fi
-fi
-
 # ---------- done ----------
 FISH="$(command -v fish || true)"
 echo
@@ -126,8 +90,8 @@ info "done. Optional next steps:"
 [ -n "$FISH" ] && [ "${SHELL:-}" != "$FISH" ] && \
   echo "  fish as login shell:  grep -qx $FISH /etc/shells || echo $FISH | sudo tee -a /etc/shells; chsh -s $FISH"
 if [ "$OS" = Darwin ]; then
-  echo "  app/system prefs:     mackup restore && killall cfprefsd   # then log out and back in"
-  echo "  macOS defaults:       $DOT/scripts/macos-defaults check | apply"
+  echo "  app/system prefs:     dot mackup pull   # then log out and back in"
+  echo "  macOS defaults:       dot status, dot sync"
   echo "  apps without a cask:  see $DOT/README.md"
 fi
 git config user.email >/dev/null 2>&1 || \

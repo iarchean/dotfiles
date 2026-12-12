@@ -1,0 +1,14 @@
+#!/bin/sh
+# Scan the commits that are about to leave this machine.
+PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:$PATH"
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-push: gitleaks isn't installed (mise install). Push refused; override with git push --no-verify" >&2
+  exit 1
+fi
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then range="$local_sha"; else range="$remote_sha..$local_sha"; fi
+  gitleaks git --log-opts="$range" --redact -v --no-banner -l warn . || {
+    echo "pre-push: possible secret in $range; nothing pushed" >&2; exit 1; }
+done

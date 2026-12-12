@@ -10,6 +10,7 @@ for p in \
     "$HOME/.cargo/bin" \
     "$HOME/go/bin" \
     "$HOME/.local/bin" \
+    "$HOME/dotfiles/bin" \
     /opt/homebrew/opt/coreutils/libexec/gnubin \
     /opt/homebrew/share/google-cloud-sdk/bin; do
   [ -d "$p" ] && case ":$PATH:" in *":$p:"*) ;; *) PATH="$p:$PATH" ;; esac

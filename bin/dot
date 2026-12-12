@@ -1,0 +1,601 @@
+#!/usr/bin/env bash
+# Keep this machine and the dotfiles repo in step.
+#
+#   dot status                 what differs between this machine, the repo and GitHub; changes nothing
+#   dot sync                   commit tracked changes, pull, push, install what's new, offer to remove what's gone
+#   dot link                   (re)create the links from home/ into ~, and from iCloud dotfiles-sensitive/
+#
+#   dot add config <path>      track a file or directory under ~/.config (staged; dot sync commits it)
+#   dot rm config <path>       stop tracking it and ignore it; the file stays
+#   dot ignore <path>          never show it as undecided again (.gitignore)
+#   dot add sensitive <path>   move it to iCloud dotfiles-sensitive/ and link it back      (macOS)
+#   dot rm sensitive <path>    bring it back as a local file
+#   dot add mackup <app> [paths relative to ~ ...]   sync an app's prefs with mackup       (macOS)
+#   dot rm mackup <app>
+#   dot mackup status|push|pull                      compare / copy prefs to / from iCloud
+#   dot add macos              capture a settings change into macos/defaults.txt           (macOS)
+#   dot rm macos <domain> <key>
+#   dot add|rm brew|cask|mise <name>                 install and record, or uninstall and forget
+#
+# ~/.config is one link to home/.config, so everything apps write there shows up in git status until it
+# is either added or ignored. Runs on macOS (bash 3.2) and Linux; macOS-only parts are skipped on Linux.
+set -uo pipefail
+
+DOT="${DOTFILES:-$HOME/dotfiles}"
+OS="$(uname -s)"
+ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
+SENS="$ICLOUD/dotfiles-sensitive"
+MACKUP_DIR="$ICLOUD/Mackup"
+BACKUPS="${XDG_STATE_HOME:-$HOME/.local/state}/dot/backups"
+export HOMEBREW_BUNDLE_FILE="$DOT/Brewfile"
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"   # brew reads trust.json from here
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)" && break; done
+
+if [ -t 1 ]; then B=$'\033[1m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; N=$'\033[0m'; else B= G= Y= R= N=; fi
+hdr()  { printf '\n%s%s%s\n' "$B" "$*" "$N"; }
+ok()   { printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
+note() { printf '  %s•%s %s\n' "$Y" "$N" "$*"; }
+err()  { printf '  %s✗ %s%s\n' "$R" "$*" "$N" >&2; }
+list() { sed 's/^/      /'; }
+die()  { err "$*"; exit 1; }
+has()  { command -v "$1" >/dev/null 2>&1; }
+mac()  { [ "$OS" = Darwin ] || die "macOS only"; }
+now()  { date +%Y%m%d-%H%M%S; }
+g()    { git -C "$DOT" "$@"; }
+
+# ask "question" y|n -> 0 for yes. Without a terminal every question is answered with no.
+ask() {
+  [ -t 0 ] || return 1
+  local a hint="y/N"; [ "$2" = y ] && hint="Y/n"
+  read -r -p "  $1 [$hint] " a
+  a="${a:-$2}"; case "$a" in [Yy]*) return 0 ;; *) return 1 ;; esac
+}
+
+# keep.txt: packages installed by hand on purpose; dot never offers to remove them.
+kept() { [ -f "$DOT/keep.txt" ] && sed 's/#.*//; s/[[:space:]]*$//' "$DOT/keep.txt" | grep -qxF "$1"; }
+
+# Any spelling of an existing path -> absolute, with the directory part resolved (so ~/.config/x
+# becomes $DOT/home/.config/x). The last component is left as is: it may itself be a link.
+abspath() {
+  local p="$1" d
+  case "$p" in "~/"*) p="$HOME/${p#\~/}" ;; /*) ;; *) p="$PWD/$p" ;; esac
+  p="${p%/}"
+  d="$(cd "$(dirname "$p")" 2>/dev/null && pwd -P)" || die "no such path: $1"
+  printf '%s/%s\n' "$d" "$(basename "$p")"
+}
+# -> path relative to the repo; dies when it isn't inside it.
+repo_rel() {
+  local p root; p="$(abspath "$1")" || exit 1; root="$(cd "$DOT" && pwd -P)"
+  case "$p" in "$root"/*) printf '%s\n' "${p#"$root"/}" ;; *) die "$1 isn't under ~/.config (or elsewhere in $DOT)" ;; esac
+}
+# repo path -> how the user knows it
+pretty() { sed 's|^home/|~/|'; }
+
+# ---------- links ----------
+
+# stow folds a top-level entry of home/ into a single link only where nothing real is in the way.
+# A real ~/.config (a fresh machine, or the old file-by-file layout) is merged into the repo first.
+adopt_dir() {
+  local name="$1" live="$HOME/$1" repo="$DOT/home/$1" aside ex l rc stowed
+  [ -d "$repo" ] && [ -d "$live" ] && [ ! -L "$live" ] || return 0
+  aside="$live.pre-link-$(now)"
+  note "~/$name is a real directory: merging it into the repo, then keeping the original as $aside"
+  # The old layout linked files one by one. Those links, and any link whose name the repo already has, stay behind.
+  ex="$(mktemp)"; echo '/.gitignore' > "$ex"   # the repo's ignore rules always win
+  (cd "$live" && find . -type l | while IFS= read -r l; do
+    case "$(readlink "$l")" in *dotfiles/home/*) stowed=1 ;; *) stowed=0 ;; esac
+    if [ $stowed = 1 ] || [ -e "$repo/$l" ] || [ -L "$repo/$l" ]; then printf '%s\n' "${l#.}" | sed 's/[][*?\\]/\\&/g'; fi
+  done) >> "$ex"
+  # A real local file replaces the tracked one of the same name: it then shows up in git diff, to keep or discard.
+  rsync -a --exclude-from="$ex" "$live/" "$repo/"; rc=$?
+  case $rc in 0|23|24) ;; *) rm -f "$ex"; die "rsync failed ($rc); ~/$name is untouched" ;; esac
+  rsync -a --exclude-from="$ex" "$live/" "$repo/" >/dev/null 2>&1   # whatever changed during the first pass
+  rm -f "$ex"
+  mv "$live" "$aside" || die "couldn't move ~/$name aside"
+}
+
+link_home() {
+  local e name
+  for e in "$DOT/home"/.[!.]* "$DOT/home"/*; do
+    [ -d "$e" ] && adopt_dir "${e##*/}"
+  done
+  # Links left behind by files that are no longer in home/.
+  for e in "$HOME"/.[!.]* "$HOME/.local/bin"/* "$HOME/.claude"/*; do
+    if [ -L "$e" ] && [ ! -e "$e" ]; then
+      case "$(readlink "$e")" in *dotfiles/home/*) rm "$e" && note "removed dangling link ${e/#$HOME/~}" ;; esac
+    fi
+  done
+  # Plain stow, not --restow: restow removes ~/.config for a moment, and an app writing right then recreates it.
+  stow -d "$DOT" -t "$HOME" home 2>&1 | grep -v '^$' | list
+  for e in "$DOT/home"/.[!.]* "$DOT/home"/*; do
+    [ -e "$e" ] || continue
+    name="${e##*/}"
+    [ -L "$HOME/$name" ] && [ "$HOME/$name" -ef "$e" ] || { err "~/$name isn't a link to home/$name; move it away and run dot link"; return 1; }
+  done
+}
+
+# iCloud dotfiles-sensitive/ mirrors ~: its top-level entries, and the entries of its .config/, are linked into place.
+link_sensitive() {
+  [ "$OS" = Darwin ] || return 0
+  if [ ! -d "$SENS" ]; then note "iCloud dotfiles-sensitive/ isn't there yet (not signed in or still syncing); run dot link once it is"; return 0; fi
+  local d src name dst
+  for d in dotfiles-sensitive Mackup; do   # Keep Downloaded, so nothing ever hits an evicted placeholder
+    [ -d "$ICLOUD/$d" ] || continue
+    xattr -w 'com.apple.fileprovider.pinned#PX' 1 "$ICLOUD/$d" 2>/dev/null
+    brctl download "$ICLOUD/$d" >/dev/null 2>&1
+  done
+  for src in "$SENS"/.[!.]* "$SENS"/* "$SENS"/.config/.[!.]* "$SENS"/.config/*; do
+    [ -e "$src" ] || continue
+    name="${src#"$SENS"/}"
+    case "$name" in .DS_Store|.stowrc|.stow-local-ignore|Developer|*.icloud|.zshrc|.bashrc|.config|*/.DS_Store) continue ;; esac
+    dst="$HOME/$name"
+    [ -L "$dst" ] && [ "$dst" -ef "$src" ] && continue
+    if [ -e "$dst" ] || [ -L "$dst" ]; then
+      note "~/$name exists; moving it to ~/$name.pre-icloud-$(now)"; mv "$dst" "$dst.pre-icloud-$(now)"
+    fi
+    ln -s "$src" "$dst" && ok "linked ~/$name -> iCloud dotfiles-sensitive/$name"
+    case "$name" in .config/*) ignore_path "home/$name" quiet ;; esac
+  done
+}
+
+cmd_link() {
+  hdr "links"
+  link_home || exit 1
+  link_sensitive
+  g config core.hooksPath hooks   # gitleaks on every commit and push, also the ones made by hand
+  ok "links up to date"
+}
+
+# ---------- checks (print, leave the findings in globals) ----------
+
+check_git() {
+  hdr "git"
+  [ "$(g symbolic-ref --short -q HEAD)" = main ] || die "not on main. This repo is the live ~/.config: switching branches rewrites it. Run: git -C $DOT checkout main"
+  g fetch -q 2>/dev/null || note "fetch failed (offline?); comparing with the last fetched state"
+  CHANGED="$(g status --porcelain --untracked-files=no)"
+  UNDECIDED="$(g ls-files --others --exclude-standard --directory --no-empty-directory)"
+  set -- $(g rev-list --left-right --count 'HEAD...@{u}' 2>/dev/null || echo "0 0")
+  AHEAD=$1 BEHIND=$2
+  if [ -n "$CHANGED" ]; then note "changed:"; g status --short --untracked-files=no | list; else ok "no changes to tracked files"; fi
+  if [ -n "$UNDECIDED" ]; then
+    note "undecided (dot add config <path>, dot ignore <path>, or delete it):"; echo "$UNDECIDED" | pretty | list
+  fi
+  [ "$AHEAD" -gt 0 ]  && note "$AHEAD commit(s) not pushed"
+  [ "$BEHIND" -gt 0 ] && { note "$BEHIND commit(s) to pull:"; g log --oneline 'HEAD..@{u}' | list; }
+  [ "$AHEAD" -eq 0 ] && [ "$BEHIND" -eq 0 ] && ok "in step with $(g rev-parse --abbrev-ref '@{u}')"
+}
+
+check_links() {
+  hdr "links"
+  local e name bad=0
+  for e in "$DOT/home"/.[!.]* "$DOT/home"/*; do
+    [ -e "$e" ] || continue
+    name="${e##*/}"
+    [ -L "$HOME/$name" ] && [ "$HOME/$name" -ef "$e" ] || { bad=1; note "~/$name isn't a link to home/$name (dot link)"; }
+  done
+  [ "$(g config core.hooksPath)" = hooks ] || { bad=1; note "git hooks aren't set up (dot link)"; }
+  [ $bad = 0 ] && ok "everything in home/ is linked"
+}
+
+# brew bundle cleanup's preview -> "kind<TAB>entry" lines.
+parse_cleanup() {
+  local kind= line
+  while IFS= read -r line; do
+    case "$line" in
+      "Would uninstall casks:") kind=cask ;;
+      "Would uninstall formulae:") kind=formula ;;
+      "Would untap:") kind=tap ;;
+      "Would uninstall Mac App Store apps:") kind=mas ;;
+      "Would uninstall VSCode extensions:"|"Would uninstall vscode extensions:") kind=vscode ;;
+      Would*|Run*) kind= ;;
+      *) if [ -n "$kind" ] && [ -n "$line" ]; then printf '%s\t%s\n' "$kind" "$line"; fi ;;
+    esac
+  done
+}
+
+# Drop keep.txt entries and formulae that something installed depends on.
+filter_extra() {
+  local kind line name
+  while IFS=$'\t' read -r kind line; do
+    name="${line%% (*}"
+    kept "$name" && continue
+    if [ "$kind" = formula ] && [ -n "$(brew uses --installed "$name" 2>/dev/null)" ]; then continue; fi
+    printf '%s\t%s\n' "$kind" "$line"
+  done
+}
+
+check_brew() {
+  BREW_MISSING= BREW_EXTRA=
+  [ "$OS" = Darwin ] && has brew || return 0
+  hdr "brew"
+  BREW_MISSING="$(brew bundle check --verbose --no-upgrade 2>/dev/null | sed -n 's/^→ \(.*\) needs to be installed.*/\1/p')"
+  if [ -n "$BREW_MISSING" ]; then note "in Brewfile, not installed:"; echo "$BREW_MISSING" | list; else ok "everything in Brewfile is installed"; fi
+  BREW_EXTRA="$(brew bundle cleanup 2>/dev/null | parse_cleanup | filter_extra)"
+  if [ -n "$BREW_EXTRA" ]; then note "installed, not in Brewfile (dot add brew|cask <name>, or keep.txt):"; echo "$BREW_EXTRA" | awk -F'\t' '{printf "%-8s %s\n", $1, $2}' | list
+  else ok "nothing extra"; fi
+}
+
+check_mise() {
+  MISE_MISSING= MISE_OLD= MISE_ORPHAN=
+  has mise || return 0
+  hdr "mise"
+  MISE_MISSING="$(cd "$HOME" && mise ls --missing 2>/dev/null | awk '{print $1"@"$2}')"
+  # prunable = installed but no config asks for that version: either an old version of a configured
+  # tool (safe to drop) or a tool nothing configures any more (its command no longer works anyway).
+  local prunable current t
+  prunable="$(cd "$HOME" && mise prune --tools --dry-run 2>&1 | sed -n 's/^mise \([^ ]*\) is prunable.*/\1/p')"
+  current="$(cd "$HOME" && mise ls --current 2>/dev/null | awk '{print $1}' | sort -u)"
+  for t in $prunable; do
+    if echo "$current" | grep -qxF "${t%@*}"; then MISE_OLD="$MISE_OLD $t"; else MISE_ORPHAN="$MISE_ORPHAN $t"; fi
+  done
+  if [ -n "$MISE_MISSING" ]; then note "configured, not installed:"; echo "$MISE_MISSING" | list; else ok "all tools installed"; fi
+  [ -n "$MISE_OLD" ] && note "$(echo $MISE_OLD | wc -w | tr -d ' ') old version(s) of configured tools"
+  if [ -n "$MISE_ORPHAN" ]; then note "installed, but no config uses them (dot add mise <tool> to keep):"; printf '%s\n' $MISE_ORPHAN | list; fi
+}
+
+# mackup copies, so neither side is "the" truth: show what differs and which copy is newer.
+check_mackup() {
+  [ "$OS" = Darwin ] && [ -d "$MACKUP_DIR" ] || return 0
+  hdr "mackup (prefs in iCloud)"
+  local f rel found=0
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    rel="${f#"$MACKUP_DIR"/}"
+    [ -e "$HOME/$rel" ] || { found=1; printf '%-12s %s\n' "only iCloud" "$rel" | list; continue; }
+    cmp -s "$f" "$HOME/$rel" && continue
+    found=1
+    if [ "$HOME/$rel" -nt "$f" ]; then printf '%-12s %s\n' "local newer" "$rel" | list
+    else printf '%-12s %s\n' "iCloud newer" "$rel" | list; fi
+  done <<EOF
+$(find "$MACKUP_DIR" -type f ! -name .DS_Store ! -name '*.icloud' 2>/dev/null)
+EOF
+  if [ $found = 1 ]; then note "differs from this Mac: dot mackup push (this Mac wins) or dot mackup pull (iCloud wins)"
+  else ok "same as this Mac"; fi
+}
+
+check_defaults() {
+  DEFAULTS_DRIFT=0
+  [ "$OS" = Darwin ] && [ -x "$DOT/scripts/macos-defaults" ] || return 0
+  hdr "macOS defaults"
+  local out; out="$("$DOT/scripts/macos-defaults" check 2>&1)" || DEFAULTS_DRIFT=1
+  if [ "$DEFAULTS_DRIFT" = 1 ]; then note "differ from macos/defaults.txt:"; echo "$out" | grep -v 'settings differ' | sed 's/^  //' | list
+  else ok "match macos/defaults.txt"; fi
+}
+
+# ---------- sync ----------
+
+# Only changes to tracked files (and whatever dot add staged). New files never get in by accident.
+commit_local() {
+  [ -n "$CHANGED" ] || return 0
+  hdr "commit"
+  local a files def msg
+  while :; do
+    [ -t 0 ] || { note "no terminal; leaving the changes uncommitted"; return 0; }
+    read -r -p "  [c]ommit, show [d]iff, [s]kip, [q]uit? " a
+    case "$a" in
+      c|C) break ;;
+      d|D) g -c color.ui=always diff HEAD ;;
+      s|S) note "skipped; the changes stay uncommitted (pull still works, they're stashed around it)"; return 0 ;;
+      q|Q) exit 0 ;;
+    esac
+  done
+  g add -u
+  files="$(g diff --cached --name-only | sed 's|^home/||' | head -3 | paste -sd, - | sed 's/,/, /g')"
+  [ "$(g diff --cached --name-only | wc -l)" -gt 3 ] && files="$files, ..."
+  def="sync($(hostname -s)): $files"
+  read -r -p "  message [$def]: " msg
+  g commit -q -m "${msg:-$def}" || die "nothing committed (see above). Fix it, then run dot sync again"
+  ok "committed: $(g log -1 --format=%s)"
+}
+
+# git refuses to pull over an untracked file but silently overwrites an ignored one. Either way the
+# local copy of anything the pull is about to add is moved to the backup folder first.
+protect_local_files() {
+  local f dir; dir="$BACKUPS/$(now)"
+  g diff --name-only --diff-filter=A HEAD '@{u}' | while IFS= read -r f; do
+    [ -e "$DOT/$f" ] || [ -L "$DOT/$f" ] || continue
+    g ls-files --error-unmatch -- "$f" >/dev/null 2>&1 && continue
+    mkdir -p "$dir/$(dirname "$f")" && mv "$DOT/$f" "$dir/$f" \
+      && note "$(echo "$f" | pretty) now comes from the repo; your local copy is in $dir"
+  done
+}
+
+pull() {
+  [ "$BEHIND" -gt 0 ] || return 0
+  hdr "pull"
+  protect_local_files
+  g pull -q --rebase --autostash || die "pull failed. Resolve it in $DOT (git status), then run dot sync again"
+  g log --oneline "$OLD..HEAD" | list
+}
+
+push() {
+  set -- $(g rev-list --left-right --count 'HEAD...@{u}' 2>/dev/null || echo "0 0")
+  [ "$1" -gt 0 ] || return 0
+  hdr "push"
+  g push -q || die "nothing pushed (see above)"
+  ok "pushed $1 commit(s)"
+}
+
+install_packages() {
+  hdr "install"
+  link_home || exit 1
+  link_sensitive
+  if [ "$OS" = Darwin ] && has brew && ! brew bundle check --no-upgrade >/dev/null 2>&1; then
+    brew bundle install --no-upgrade || err "brew bundle had failures"
+  fi
+  if has mise && [ -n "$(cd "$HOME" && mise ls --missing 2>/dev/null)" ]; then
+    (cd "$HOME" && mise install --yes) || err "mise install had failures"
+  fi
+  ok "links and packages up to date"
+}
+
+offer_removals() {
+  check_brew >/dev/null; check_mise >/dev/null
+  local kind line name id
+  if [ -n "$BREW_EXTRA" ]; then
+    hdr "installed here, not in Brewfile"
+    echo "$BREW_EXTRA" | awk -F'\t' '{printf "%-8s %s\n", $1, $2}' | list
+    note "keep one: dot add brew|cask <name>, or list it in keep.txt"
+    if ask "uninstall these?" n; then
+      echo "$BREW_EXTRA" | while IFS=$'\t' read -r kind line; do
+        name="${line%% (*}"
+        case "$kind" in
+          cask)    brew uninstall --cask "$name" ;;
+          formula) brew uninstall "$name" ;;
+          tap)     brew untap "$name" ;;
+          mas)     id="${line##*(}"; err "App Store apps need sudo: sudo mas uninstall ${id%)}  # $name" ;;
+          vscode)  err "remove the extension in the editor: $name" ;;
+        esac
+      done
+      brew autoremove -q 2>/dev/null
+    fi
+  fi
+  if [ -n "$MISE_OLD" ]; then
+    (cd "$HOME" && mise uninstall $MISE_OLD >/dev/null 2>&1) && ok "removed $(echo $MISE_OLD | wc -w | tr -d ' ') old tool version(s)"
+  fi
+  if [ -n "$MISE_ORPHAN" ]; then
+    hdr "mise: installed, no config uses them"
+    printf '%s\n' $MISE_ORPHAN | list
+    note "keep one: dot add mise <tool> (or config.local.toml for this machine only)"
+    ask "uninstall these?" n && (cd "$HOME" && mise uninstall $MISE_ORPHAN) && ok "uninstalled"
+  fi
+}
+
+offer_defaults() {
+  check_defaults >/dev/null
+  [ "$DEFAULTS_DRIFT" = 1 ] || return 0
+  hdr "macOS defaults"
+  "$DOT/scripts/macos-defaults" check | list
+  note "to keep a local change instead: dot add macos"
+  ask "apply macos/defaults.txt?" y && "$DOT/scripts/macos-defaults" apply
+}
+
+cmd_sync() {
+  if [ -n "${DOT_RESUME_FROM:-}" ]; then
+    OLD="$DOT_RESUME_FROM"   # restarted after the pull below changed dot itself
+  else
+    OLD="$(g rev-parse HEAD)"
+    check_git
+    commit_local
+    pull
+    if ! g diff --quiet "$OLD" HEAD -- bin/dot; then
+      note "dot itself was updated; continuing with the new version"
+      DOT_RESUME_FROM="$OLD" exec "$DOT/bin/dot" sync
+    fi
+  fi
+  push
+  install_packages
+  offer_removals
+  offer_defaults
+  hdr "done"; echo
+}
+
+# ---------- config ----------
+
+# Append a path to the .gitignore that covers it. $2 = quiet: no output.
+ignore_path() {
+  local rel="$1" file pat
+  case "$rel" in
+    home/.config/*) file="$DOT/home/.config/.gitignore"; pat="/${rel#home/.config/}" ;;
+    *)              file="$DOT/.gitignore";              pat="/$rel" ;;
+  esac
+  grep -qxF "$pat" "$file" 2>/dev/null && return 0
+  printf '%s\n' "$pat" >> "$file"
+  g add -- "$file"
+  [ "${2:-}" = quiet ] || ok "ignored $(echo "$rel" | pretty) (in ${file#"$DOT"/})"
+}
+
+add_config() {
+  [ $# -ge 1 ] || die "usage: dot add config <path>..."
+  local p rel n
+  for p in "$@"; do
+    rel="$(repo_rel "$p")" || exit 1
+    [ -e "$DOT/$rel" ] || die "no such path: $p"
+    g add -- "$rel" || die "git add failed for $p (is it ignored? check home/.config/.gitignore)"
+    if has gitleaks && ! gitleaks git --staged --redact -v --no-banner -l warn "$DOT"; then
+      g reset -q -- "$rel"; die "possible secret in $p; not added. If it belongs to you alone: dot add sensitive $p"
+    fi
+    n="$(g diff --cached --name-only -- "$rel" | wc -l | tr -d ' ')"
+    ok "tracking $(echo "$rel" | pretty) ($n file(s) staged; dot sync commits and pushes)"
+  done
+}
+
+rm_config() {
+  [ $# -ge 1 ] || die "usage: dot rm config <path>..."
+  local p rel
+  for p in "$@"; do
+    rel="$(repo_rel "$p")" || exit 1
+    g rm -r -q --cached -- "$rel" || die "$p isn't tracked"
+    ignore_path "$rel" quiet
+    ok "stopped tracking $(echo "$rel" | pretty); the file stays here. Other machines lose it at their next dot sync"
+  done
+}
+
+cmd_ignore() {
+  [ $# -ge 1 ] || die "usage: dot ignore <path>..."
+  local p rel
+  for p in "$@"; do
+    rel="$(repo_rel "$p")" || exit 1
+    [ -z "$(g ls-files -- "$rel")" ] || die "$p is tracked; use dot rm config $p"
+    ignore_path "$rel"
+  done
+}
+
+# ---------- sensitive ----------
+
+# Top-level entries of ~ and of ~/.config can live in iCloud; -> the name relative to ~.
+sens_name() {
+  local p; p="$(abspath "$1")" || exit 1
+  case "$p" in
+    "$HOME"/.config/*/*|"$(cd "$DOT" && pwd -P)"/home/.config/*/*) die "only a whole entry of ~/.config can move to iCloud: use its top-level directory" ;;
+    "$(cd "$DOT" && pwd -P)"/home/.config/*) printf '.config/%s\n' "${p##*/}" ;;
+    "$HOME"/.config/*) printf '.config/%s\n' "${p##*/}" ;;
+    "$HOME"/*/*) die "only top-level entries of ~ and of ~/.config can move to iCloud" ;;
+    "$HOME"/*) printf '%s\n' "${p##*/}" ;;
+    *) die "$1 isn't in your home directory" ;;
+  esac
+}
+
+add_sensitive() {
+  mac; [ $# -eq 1 ] || die "usage: dot add sensitive <path>"
+  [ -d "$SENS" ] || die "iCloud dotfiles-sensitive/ isn't available"
+  local name live; name="$(sens_name "$1")" || exit 1; live="$HOME/$name"
+  [ -e "$live" ] || die "no such path: $1"
+  [ ! -L "$live" ] || die "~/$name is already a link"
+  [ ! -e "$SENS/$name" ] || die "iCloud dotfiles-sensitive/$name already exists"
+  case "$name" in .config/*)
+    [ -z "$(g ls-files -- "home/$name")" ] || die "~/$name is tracked in the public repo. dot rm config ~/$name first (it stays in the git history; rotate anything secret)" ;;
+  esac
+  mkdir -p "$(dirname "$SENS/$name")"
+  mv "$live" "$SENS/$name" || die "couldn't move ~/$name to iCloud"
+  ln -s "$SENS/$name" "$live"
+  case "$name" in .config/*) ignore_path "home/$name" quiet ;; esac
+  ok "~/$name now lives in iCloud dotfiles-sensitive/; other Macs link it at their next dot sync"
+}
+
+rm_sensitive() {
+  mac; [ $# -eq 1 ] || die "usage: dot rm sensitive <path>"
+  local name live; name="$(sens_name "$1")" || exit 1; live="$HOME/$name"
+  [ -L "$live" ] && [ "$live" -ef "$SENS/$name" ] || die "~/$name isn't a link into iCloud dotfiles-sensitive/"
+  rm "$live" && cp -R "$SENS/$name" "$live" || die "couldn't copy it back"
+  ok "~/$name is a local copy again"
+  if ask "also delete it from iCloud? other Macs still linking it would lose it" n; then rm -rf "${SENS:?}/$name" && ok "deleted from iCloud"; fi
+}
+
+# ---------- mackup ----------
+
+MACKUP_CFG="$DOT/home/.config/mackup/mackup.cfg"
+
+add_mackup() {
+  mac; [ $# -ge 1 ] || die "usage: dot add mackup <app> [paths relative to ~ ...]"
+  local app="$1" custom="$DOT/home/.config/mackup/applications/$1.cfg" p; shift
+  if [ $# -gt 0 ]; then
+    mkdir -p "$(dirname "$custom")"
+    { printf '[application]\nname = %s\n\n[configuration_files]\n' "$app"; for p in "$@"; do printf '%s\n' "${p#"$HOME"/}"; done; } > "$custom"
+    g add -- "$custom"; ok "wrote ${custom#"$DOT"/}"
+  elif [ ! -f "$custom" ] && ! mackup list 2>/dev/null | grep -qx " - $app"; then
+    die "mackup doesn't know '$app' (mackup list). Give the files to sync: dot add mackup $app Library/Preferences/..."
+  fi
+  if sed -n '/^\[applications_to_sync\]/,/^\[/p' "$MACKUP_CFG" | grep -qx "$app"; then note "$app is already in mackup.cfg"
+  else
+    # applications_to_sync is the last section of the file.
+    [ "$(grep '^\[' "$MACKUP_CFG" | tail -1)" = "[applications_to_sync]" ] || die "expected [applications_to_sync] to be the last section of mackup.cfg; add $app by hand"
+    printf '%s\n' "$app" >> "$MACKUP_CFG"; g add -- "$MACKUP_CFG"; ok "added $app to mackup.cfg (staged)"
+  fi
+  mackup backup -f "$app" && ok "copied $app's prefs to iCloud; on other Macs: dot sync, then dot mackup pull"
+}
+
+rm_mackup() {
+  mac; [ $# -eq 1 ] || die "usage: dot rm mackup <app>"
+  local tmp; tmp="$(mktemp)"
+  awk -v app="$1" '/^\[/{s=$0} !(s=="[applications_to_sync]" && $0==app)' "$MACKUP_CFG" > "$tmp" && cat "$tmp" > "$MACKUP_CFG"; rm -f "$tmp"
+  g add -- "$MACKUP_CFG"
+  [ -f "$DOT/home/.config/mackup/applications/$1.cfg" ] && g rm -q -f -- "home/.config/mackup/applications/$1.cfg"
+  ok "$1 is no longer synced (staged). Its copy in iCloud Mackup/ is left alone"
+}
+
+cmd_mackup() {
+  mac
+  case "${1:-status}" in
+    status) check_mackup; echo ;;
+    push)   mackup backup -f && ok "this Mac's prefs are now the iCloud copy" ;;
+    pull)   mackup restore -f && killall cfprefsd 2>/dev/null; ok "restored from iCloud; log out and back in for system settings to take effect" ;;
+    *) die "usage: dot mackup status|push|pull" ;;
+  esac
+}
+
+# ---------- macOS defaults ----------
+
+add_macos() {
+  mac
+  local tmp lines; tmp="$(mktemp)"
+  "$DOT/scripts/macos-defaults" watch | tee "$tmp"
+  lines="$(sed 's/^.*press Enter\.\.\. //' "$tmp" | grep -vE '^(taking a snapshot|no changes|# removed:|$)')"; rm -f "$tmp"
+  [ -n "$lines" ] || { note "nothing captured"; return 0; }
+  echo; note "Finder window positions and similar noise often change too; keep only what you meant to set."
+  if ask "append the lines above to macos/defaults.txt? (edit the file afterwards to prune)" y; then
+    grep -q '^# ---------- Added by dot add macos ----------$' "$DOT/macos/defaults.txt" || printf '\n# ---------- Added by dot add macos ----------\n' >> "$DOT/macos/defaults.txt"
+    printf '%s\n' "$lines" >> "$DOT/macos/defaults.txt"
+    ok "added $(echo "$lines" | wc -l | tr -d ' ') line(s); dot sync commits them"
+  fi
+}
+
+rm_macos() {
+  mac; [ $# -eq 2 ] || die "usage: dot rm macos <domain> <key>"
+  local tmp n; tmp="$(mktemp)"
+  awk -v d="$1" -v k="$2" '{ l=$0; sub(/^-currentHost[ \t]+/, "", l); split(l, a, /[ \t]+/); key=a[2]; gsub(/"/, "", key)
+    if (a[1]==d && (key==k || index(l, "\"" k "\"")>0)) next; print }' "$DOT/macos/defaults.txt" > "$tmp"
+  n=$(( $(wc -l < "$DOT/macos/defaults.txt") - $(wc -l < "$tmp") ))
+  [ "$n" -gt 0 ] || { rm -f "$tmp"; die "no line for $1 $2 in macos/defaults.txt"; }
+  cat "$tmp" > "$DOT/macos/defaults.txt"; rm -f "$tmp"
+  ok "removed $n line(s). The setting itself stays as it is on this Mac"
+}
+
+# ---------- packages ----------
+
+pkg() {
+  local verb="$1" kind="$2"; shift 2
+  [ $# -ge 1 ] || die "usage: dot $verb $kind <name>..."
+  local n
+  for n in "$@"; do
+    case "$verb:$kind" in
+      add:brew) mac; brew install "$n" && brew bundle add "$n" ;;
+      add:cask) mac; brew install --cask "$n" && brew bundle add --cask "$n" ;;
+      add:mise) (cd "$HOME" && mise use -g "$n") ;;
+      rm:brew)  mac; brew bundle remove "$n"; brew uninstall "$n" ;;
+      rm:cask)  mac; brew bundle remove "$n"; brew uninstall --cask "$n" ;;
+      rm:mise)  (cd "$HOME" && mise unuse -g "$n") ;;
+    esac || err "$verb $kind $n failed"
+  done
+  note "dot sync commits the change"
+}
+
+# ---------- commands ----------
+
+[ -d "$DOT/.git" ] || die "$DOT isn't a git checkout"
+
+cmd="${1:-status}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+  status|st) check_git; check_links; check_brew; check_mise; check_mackup; check_defaults; echo ;;
+  sync)      cmd_sync ;;
+  link)      cmd_link ;;
+  ignore)    cmd_ignore "$@" ;;
+  mackup)    cmd_mackup "$@" ;;
+  add|rm)
+    kind="${1:-}"; [ $# -gt 0 ] && shift
+    case "$cmd:$kind" in
+      add:config)    add_config "$@" ;;
+      rm:config)     rm_config "$@" ;;
+      add:sensitive) add_sensitive "$@" ;;
+      rm:sensitive)  rm_sensitive "$@" ;;
+      add:mackup)    add_mackup "$@" ;;
+      rm:mackup)     rm_mackup "$@" ;;
+      add:macos)     add_macos ;;
+      rm:macos)      rm_macos "$@" ;;
+      *:brew|*:cask|*:mise) pkg "$cmd" "$kind" "$@" ;;
+      *) die "usage: dot $cmd config|sensitive|mackup|macos|brew|cask|mise ..." ;;
+    esac ;;
+  -h|--help|help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command: $cmd (dot help)" ;;
+esac

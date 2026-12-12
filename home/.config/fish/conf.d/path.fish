@@ -9,6 +9,7 @@ end
 for p in \
         /opt/homebrew/opt/coreutils/libexec/gnubin \
         ~/.local/bin \
+        ~/dotfiles/bin \
         ~/go/bin \
         ~/.cargo/bin \
         ~/.bun/bin \
