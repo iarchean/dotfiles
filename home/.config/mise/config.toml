@@ -3,7 +3,6 @@ idiomatic_version_file_enable_tools = ["node"]
 experimental = true
 
 [tools]
-"github:rtk-ai/rtk" = "latest"
 "npm:aws-cost-cli" = "latest"
 
 # Cloudflare
