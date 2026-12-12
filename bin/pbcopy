@@ -1,0 +1,33 @@
+#!/bin/sh
+# Wrap pbcopy so remote Rex / SSH sessions also forward text to the local
+# terminal clipboard via OSC 52 (while still updating the remote clipboard).
+set -eu
+
+if [ "$#" -eq 0 ] && [ -n "${REX_BLOCK:-}${REX_SERVER:-}${REX_SESSION:-}${SSH_CONNECTION:-}${SSH_TTY:-}" ] && [ -w /dev/tty ]; then
+  tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT INT TERM
+  cat > "$tmp"
+
+  if [ -x /usr/bin/pbcopy ]; then
+    /usr/bin/pbcopy < "$tmp"
+  fi
+
+  size=$(wc -c < "$tmp" | tr -d ' ')
+  # Keep base64 payload safely under Rex's 960 KiB clipboard write limit.
+  if [ "$size" -gt 0 ] && [ "$size" -le 700000 ]; then
+    b64=$(base64 < "$tmp" | tr -d '\r\n')
+    if [ -n "${TMUX:-}" ]; then
+      printf '\033Ptmux;\033\033]52;c;%s\007\033\\' "$b64" > /dev/tty
+    else
+      printf '\033]52;c;%s\007' "$b64" > /dev/tty
+    fi
+  fi
+  exit 0
+fi
+
+if [ -x /usr/bin/pbcopy ]; then
+  exec /usr/bin/pbcopy "$@"
+fi
+
+echo "pbcopy: /usr/bin/pbcopy not found and not in an interactive Rex/SSH session" >&2
+exit 1

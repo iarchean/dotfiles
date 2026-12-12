@@ -111,3 +111,9 @@ vscode "naumovs.color-highlight"
 vscode "tamasfe.even-better-toml"
 vscode "thang-nm.flow-icons"
 vscode "wiidede.liquid-ray"
+# Clipboard manager
+cask "yuzeguitarist-deck"
+# Download with resuming and segmented downloading
+brew "aria2"
+# Exclude folders from Spotlight indexing on macOS
+brew "mattt/tap/mdexclude"
