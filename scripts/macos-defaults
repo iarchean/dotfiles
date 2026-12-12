@@ -7,6 +7,7 @@
   -f FILE                 use another settings file (default: <repo>/macos/defaults.txt)
 """
 import os
+import json
 import plistlib
 import shlex
 import subprocess
@@ -48,6 +49,8 @@ class Item:
             return float(s)
         if typ == "string":
             return os.path.expanduser(s)
+        if typ == "data":  # written as text; apps keep JSON in these
+            return s.encode()
         raise ValueError(f"unknown type: {typ}")
 
     @staticmethod
@@ -104,6 +107,8 @@ def _type_flag(v):
 
 
 def _fmt(v):
+    if isinstance(v, bytes):
+        return v.hex()
     if isinstance(v, bool):
         return "true" if v else "false"
     return str(v)
@@ -163,6 +168,13 @@ def same(item, cur):
         return isinstance(cur, list) and [str(x) for x in cur] == [str(x) for x in want]
     if item.typ == "dict":
         return isinstance(cur, dict) and all(k in cur and str(cur[k]) == str(v) or (isinstance(v, bool) and cur.get(k) == v) for k, v in want.items())
+    if item.typ == "data":
+        if not isinstance(cur, bytes):
+            return False
+        try:  # apps re-serialise JSON with keys in any order
+            return json.loads(cur) == json.loads(want)
+        except ValueError:
+            return cur == want
     return cur == want
 
 
@@ -171,6 +183,8 @@ def show(v):
         return "<unset>"
     if isinstance(v, bool):
         return "true" if v else "false"
+    if isinstance(v, bytes):
+        return v.decode(errors="replace")
     if isinstance(v, list):
         return " ".join(map(str, v))
     if isinstance(v, dict):

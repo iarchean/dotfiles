@@ -1,7 +1,7 @@
 # macOS preferences for scripts/macos-defaults (check / apply / watch).
 #
 # Format: [-currentHost] <domain> <key> <type> <value...>   # comment
-#   type: bool | int | float | string | array <values...> | dict <k=v...>
+#   type: bool | int | float | string | array <values...> | dict <k=v...> | data <text, usually JSON>
 #   Quote keys or values that contain spaces; ~ in strings expands to $HOME.
 # Lines starting with ! are shell commands, run by apply only (after the settings are written);
 # $DOTFILES_DIR points at this repo.
@@ -85,3 +85,16 @@ com.apple.loginwindow  TALLogoutSavesState                bool  false   # don't 
 
 # Safari's prefs are sandboxed; set by hand: Advanced > show full address, show web developer features;
 # Search > no search engine suggestions.
+
+# ---------- Deck (clipboard) ----------
+# Only settings: the plist also holds this Mac's sharing identity and peers, so it can't be copied whole.
+com.yuzeguitar.Deck                                  globalHotKeys                                data   '[{"isEnabled":true,"isGlobal":true,"key":"ai_chat","shortcut":{"displayKey":"Space","keyCode":49,"modifiersRawValue":655360}},{"isEnabled":true,"isGlobal":true,"key":"app_launch","shortcut":{"displayKey":"V","keyCode":9,"modifiersRawValue":1179648}}]'
+com.yuzeguitar.Deck                                  queuePasteShortcut                           data   '{"displayKey":"V","keyCode":9,"modifiersRawValue":1310720}'
+com.yuzeguitar.Deck                                  layoutMode                                   int    0
+com.yuzeguitar.Deck                                  showInMenuBar                                bool   false
+com.yuzeguitar.Deck                                  showAmbientBar                               bool   false
+com.yuzeguitar.Deck                                  launchAtLogin                                bool   true
+com.yuzeguitar.Deck                                  staysActiveInBackground                      bool   true
+com.yuzeguitar.Deck                                  ocrRecognitionLevel                          string fast
+com.yuzeguitar.Deck                                  lanSharingEnabled                            bool   true
+com.yuzeguitar.Deck                                  iosSyncEnabled                               bool   true
