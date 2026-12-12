@@ -35,3 +35,13 @@ rex.action{
   end,
 }
 rex.bind("ctrl+cmd+g", "lazygit_float")
+
+-- >>> leaf >>>
+-- Managed by `leaf rex install`; `leaf rex uninstall` removes it.
+-- plugin: f49552ee7f638a32
+-- Only on machines where leaf is installed (the plugin isn't synced).
+local leaf_plugin = os.getenv("HOME") .. "/.config/rex/plugins/leaf/init.lua"
+local f = io.open(leaf_plugin)
+if f then f:close(); dofile(leaf_plugin).setup({ bin = { "/opt/homebrew/bin/leaf" } }) end
+-- open: idle classic
+-- <<< leaf <<<
