@@ -59,3 +59,4 @@ age = "latest"
 fastfetch = "latest"
 yt-dlp = "latest"
 cliamp = { version = "latest", os = ["macos"] }
+"npm:ccstatusline" = "latest"
