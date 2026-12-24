@@ -45,3 +45,9 @@ local f = io.open(leaf_plugin)
 if f then f:close(); dofile(leaf_plugin).setup({ bin = { "/opt/homebrew/bin/leaf" } }) end
 -- open: idle classic
 -- <<< leaf <<<
+
+-- Open the focused pane's directory (local or remote) in Winc or Zed.
+-- Skipped on machines that have this file but not the plugin.
+local ide_plugin = os.getenv("HOME") .. "/.config/rex/open_in_ide.lua"
+local ide_file = io.open(ide_plugin)
+if ide_file then ide_file:close(); dofile(ide_plugin) end
