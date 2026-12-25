@@ -117,3 +117,5 @@ cask "yuzeguitarist-deck"
 brew "aria2"
 # Exclude folders from Spotlight indexing on macOS
 brew "mattt/tap/mdexclude"
+# Code editor
+cask "winc"
